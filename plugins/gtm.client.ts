@@ -18,7 +18,7 @@ export default defineNuxtPlugin((nuxtApp) => {
       document,
       "script",
       "dataLayer",
-      import.meta.env.NUXT_PUBLIC_GTM_KEY,
+      useRuntimeConfig().public.gtmKey,
     );
   }
 });

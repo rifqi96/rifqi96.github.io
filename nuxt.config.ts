@@ -11,6 +11,7 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       baseURL: process.env.NUXT_PUBLIC_SITE_URL || "http://localhost:3000",
+      gtmKey: process.env.NUXT_PUBLIC_GTM_KEY,
       buildEnv: process.env.NODE_ENV,
       // Supabase configuration
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
