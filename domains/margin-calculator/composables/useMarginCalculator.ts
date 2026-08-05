@@ -676,7 +676,7 @@ export function useMarginCalculator() {
         if (confirm(question)) {
           try {
             // Send to the server
-            fetch("https://aleeert.com/api/v1/", {
+            fetch("https://qinance.rifqi.dev/api/v1/webhook", {
               method: "POST",
               headers: {
                 "Content-Type": "text/plain",
@@ -731,7 +731,7 @@ export function useMarginCalculator() {
     if (confirm(question)) {
       try {
         // Send to the server
-        fetch("https://aleeert.com/api/v1/", {
+        fetch("https://qinance.rifqi.dev/api/v1/webhook", {
           method: "POST",
           headers: {
             "Content-Type": "text/plain",
