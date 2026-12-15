@@ -54,7 +54,7 @@ const route = useRoute();
       @click="rail = false"
     >
       <v-list-item
-        prepend-avatar="/avatar.png"
+        prepend-avatar="/profile-thumb.webp"
         :title="user?.full_name || user?.email"
         :subtitle="user?.role"
         class="py-4"

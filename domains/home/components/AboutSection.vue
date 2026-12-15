@@ -27,8 +27,9 @@ defineProps<{
         >
           <div class="about-image">
             <v-img
-              src="/avatar.png"
-              height="350"
+              src="/profile.webp"
+              alt="Portrait of Rifqi"
+              :aspect-ratio="4 / 5"
               width="100%"
               class="rounded-lg elevation-5"
               cover
@@ -141,6 +142,8 @@ defineProps<{
 
 .about-image {
   position: relative;
+  max-width: 440px;
+  margin: 0 auto;
 }
 
 .about-experience {
@@ -149,9 +152,10 @@ defineProps<{
   bottom: -20px;
   background: linear-gradient(
     135deg,
-    var(--v-primary-base),
-    rgb(var(--v-theme-primary))
+    rgb(var(--v-theme-primary)),
+    rgba(var(--v-theme-primary), 0.85)
   );
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
   color: white;
   padding: 20px;
   border-radius: 12px;
@@ -223,11 +227,6 @@ defineProps<{
     margin-bottom: 60px;
   }
 
-  .about-image {
-    max-width: 500px;
-    margin: 0 auto;
-  }
-
   /* Disable transform on tablet to prevent overlap */
   .about-image-col {
     transform: none !important;
@@ -240,13 +239,17 @@ defineProps<{
   }
 
   .about-experience {
-    position: relative;
-    z-index: 100;
-    top: 220px;
-    right: auto;
-    bottom: auto;
-    margin-top: 20px;
-    display: inline-block;
+    right: 12px;
+    padding: 14px 16px;
+    min-width: 120px;
+  }
+
+  .about-experience h3 {
+    font-size: 2rem;
+  }
+
+  .about-experience p {
+    font-size: 0.9rem;
   }
 
   .about-image-col {
