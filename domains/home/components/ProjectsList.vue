@@ -10,35 +10,37 @@ const isLoading = computed(
 
 <template>
   <div class="projects-list">
-    <v-container>
-      <!-- Loading state -->
-      <div v-if="isLoading" class="text-center py-12">
-        <v-progress-circular
-          indeterminate
-          color="primary"
-          size="64"
-        ></v-progress-circular>
-        <p class="mt-4">Loading projects...</p>
-      </div>
+    <!-- Loading state -->
+    <div v-if="isLoading" class="text-center py-12">
+      <v-progress-circular
+        indeterminate
+        color="primary"
+        size="48"
+        width="2"
+      ></v-progress-circular>
+      <p class="mt-4 rr-mono loading-text">Loading projects...</p>
+    </div>
 
-      <v-row v-else>
-        <v-col
-          v-for="project in projects || []"
-          :key="project.title"
-          cols="12"
-          md="6"
-          lg="4"
-          class="mb-4"
-        >
-          <ProjectCard :project="project" />
-        </v-col>
-      </v-row>
-    </v-container>
+    <div v-else class="projects-grid">
+      <ProjectCard
+        v-for="(project, index) in projects || []"
+        :key="project.id ?? project.title"
+        :project="project"
+        :index="index"
+      />
+    </div>
   </div>
 </template>
 
 <style scoped>
-.projects-list {
-  padding: 30px 0;
+.projects-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: var(--rr-space-3);
+}
+
+.loading-text {
+  font-size: 0.8125rem;
+  color: var(--rr-muted);
 }
 </style>

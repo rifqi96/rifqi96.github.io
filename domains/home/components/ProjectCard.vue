@@ -4,143 +4,279 @@ import type { Project } from "@/types/Project";
 
 interface Props {
   project: Project;
+  /** Position in the list, shown as a mono label ("01") */
+  index?: number;
+  /** "horizontal": large featured card; "vertical": grid card */
+  layout?: "horizontal" | "vertical";
 }
 
-const props = defineProps<Props>();
+const props = withDefaults(defineProps<Props>(), {
+  index: undefined,
+  layout: "vertical",
+});
 const router = useRouter();
 
-const getLogoUrl = (project: Project) => {
+const imageUrl = computed(() => {
   // Handle media being an array
-  const mediaItem = Array.isArray(project.media)
-    ? project.media[0]
-    : project.media;
+  const mediaItem = Array.isArray(props.project.media)
+    ? props.project.media[0]
+    : props.project.media;
 
   if (mediaItem && mediaService.isValidMedia(mediaItem)) {
     return mediaService.getPublicUrl(mediaItem);
   }
 
-  return project.image_url || "";
-};
+  return props.project.image_url || "";
+});
+
+const technologies = computed(() =>
+  (props.project.technologies ?? []).map(cleanTechnology).filter(Boolean),
+);
+
+const label = computed(() =>
+  props.index === undefined ? "" : String(props.index + 1).padStart(2, "0"),
+);
+
+// Shared technology highlight: hovering a tag highlights every card, chart
+// row and role that uses the same technology
+const { active, highlight, clear, isActive, isFaded } = useTechHighlight();
+const isFadedCard = computed(() => isFaded(props.project.technologies));
+const isMatch = computed(() => active.value !== null && !isFadedCard.value);
+
+const hasLink = computed(
+  () => !!props.project.link && props.project.is_available,
+);
 </script>
 
 <template>
-  <div class="project-card">
+  <article
+    :id="`project-${project.id}`"
+    class="project-card"
+    :class="[
+      `project-card--${layout}`,
+      { 'is-faded': isFadedCard, 'is-match': isMatch },
+    ]"
+  >
     <div class="project-image">
       <v-img
-        :src="getLogoUrl(props.project)"
-        height="200"
+        v-if="imageUrl"
+        :src="imageUrl"
+        :alt="project.title"
         cover
-        class="rounded-lg"
+        class="project-img"
       ></v-img>
-      <div class="project-overlay">
-        <div class="d-flex gap-2">
-          <v-btn
-            v-if="project.repo_url"
-            :href="project.repo_url"
-            target="_blank"
-            color="white"
-            variant="text"
-            icon="mdi-github"
-          />
-          <v-btn
-            v-if="project.link && project.is_available"
-            :href="project.link"
-            @click="
-              (e: Event) => handleLinkNavigation(project.link!, e, router)
-            "
-            color="primary"
-            variant="elevated"
-          >
-            View Project
-          </v-btn>
-          <v-btn
-            v-else-if="project.is_coming_soon"
-            disabled
-            color="primary"
-            variant="elevated"
-          >
-            Coming Soon
-          </v-btn>
-        </div>
+      <div v-else class="project-image-placeholder rr-mono" aria-hidden="true">
+        {{ project.title.charAt(0) }}
       </div>
     </div>
+
     <div class="project-content">
+      <div v-if="label" class="project-index rr-mono" aria-hidden="true">
+        {{ label }}
+      </div>
       <h3 class="project-title">{{ project.title }}</h3>
       <p class="project-description">{{ project.description }}</p>
-      <div class="project-tags">
-        <v-chip
-          v-for="tech in project.technologies"
+
+      <ul v-if="technologies.length" class="project-tags" role="list">
+        <li
+          v-for="tech in technologies"
           :key="tech"
-          size="small"
-          color="primary"
-          variant="outlined"
-          class="mr-1 mb-1"
+          class="rr-tag rr-mono"
+          :class="{ 'is-active': isActive(tech) }"
+          @mouseenter="highlight(tech)"
+          @mouseleave="clear()"
         >
           {{ tech }}
-        </v-chip>
+        </li>
+      </ul>
+
+      <div class="project-actions">
+        <v-btn
+          v-if="hasLink"
+          :href="project.link"
+          @click="(e: Event) => handleLinkNavigation(project.link!, e, router)"
+          color="primary"
+          variant="flat"
+          append-icon="mdi-arrow-top-right"
+          class="project-cta"
+        >
+          View Project
+        </v-btn>
+        <v-btn
+          v-else-if="project.is_coming_soon"
+          disabled
+          variant="outlined"
+          class="project-cta"
+        >
+          Coming Soon
+        </v-btn>
+        <v-btn
+          v-if="project.repo_url"
+          :href="project.repo_url"
+          target="_blank"
+          rel="noopener"
+          variant="outlined"
+          icon="mdi-github"
+          size="small"
+          class="project-repo"
+          :aria-label="`${project.title} on GitHub`"
+        />
       </div>
     </div>
-  </div>
+  </article>
 </template>
 
 <style scoped>
 .project-card {
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  border-radius: 16px;
+  border: 1px solid var(--rr-rule);
+  border-radius: var(--rr-radius);
+  background: var(--rr-surface);
   overflow: hidden;
-  box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
-  background: white;
+  scroll-margin-top: 96px;
   transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+    border-color var(--rr-duration) var(--rr-ease),
+    opacity 300ms var(--rr-ease);
+}
+
+.project-card.is-faded {
+  opacity: 0.35;
+}
+
+.project-card.is-match {
+  border-color: var(--rr-accent);
 }
 
 .project-card:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+  border-color: var(--rr-rule-strong);
 }
 
 .project-image {
   position: relative;
+  aspect-ratio: 16 / 10;
+  background: var(--rr-raised);
+  border-bottom: 1px solid var(--rr-rule);
   overflow: hidden;
 }
 
-.project-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
+.project-img {
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.6);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  opacity: 0;
-  transition: opacity 0.3s ease;
+  transition: transform 400ms var(--rr-ease);
 }
 
-.project-card:hover .project-overlay {
-  opacity: 1;
+.project-card:hover .project-img {
+  transform: scale(1.02);
+}
+
+.project-image-placeholder {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  font-size: 3rem;
+  color: var(--rr-faint);
 }
 
 .project-content {
-  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  padding: var(--rr-space-3);
+}
+
+.project-index {
+  font-size: 0.75rem;
+  color: var(--rr-accent);
+  margin-bottom: var(--rr-space-1);
 }
 
 .project-title {
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   font-weight: 600;
-  margin-bottom: 12px;
+  line-height: 1.25;
+  color: var(--rr-text);
+  margin-bottom: var(--rr-space-1);
 }
 
 .project-description {
-  color: rgb(var(--v-theme-text-muted));
-  margin-bottom: 16px;
+  color: var(--rr-muted);
   line-height: 1.6;
+  margin-bottom: var(--rr-space-2);
 }
 
 .project-tags {
   display: flex;
   flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 var(--rr-space-3);
+}
+
+.project-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--rr-space-1);
+  margin-top: auto;
+}
+
+.project-cta {
+  border-radius: var(--rr-radius);
+}
+
+.project-repo {
+  border-color: var(--rr-rule-strong);
+  color: var(--rr-muted);
+}
+
+.project-repo:hover {
+  color: var(--rr-text);
+}
+
+/* Large horizontal card (featured) */
+.project-card--horizontal {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+}
+
+.project-card--horizontal .project-image {
+  aspect-ratio: auto;
+  min-height: 280px;
+  border-bottom: 0;
+  border-right: 1px solid var(--rr-rule);
+}
+
+.project-card--horizontal .project-content {
+  padding: var(--rr-space-4);
+}
+
+.project-card--horizontal .project-title {
+  font-size: clamp(1.375rem, 2.2vw, 1.75rem);
+  letter-spacing: -0.015em;
+}
+
+.project-card--horizontal .project-description {
+  max-width: 60ch;
+  font-size: 1.0625rem;
+}
+
+@media (max-width: 760px) {
+  .project-card--horizontal {
+    display: flex;
+  }
+
+  .project-card--horizontal .project-image {
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--rr-rule);
+  }
+
+  .project-card--horizontal .project-content {
+    padding: var(--rr-space-3);
+  }
 }
 </style>

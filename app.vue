@@ -9,11 +9,18 @@ const route = useRoute();
 const isAuthPage = computed(() => {
   return route.path.startsWith("/auth/");
 });
+
+// Only routes behind the auth middleware wait for the session before
+// rendering; public pages are rendered on the server right away.
+const requiresAuth = computed(() => {
+  const middleware = route.meta.middleware;
+  return Array.isArray(middleware) && middleware.includes("auth");
+});
 </script>
 
 <template>
   <NuxtLayout>
-    <AuthProvider v-if="!isAuthPage">
+    <AuthProvider v-if="!isAuthPage" :blocking="requiresAuth">
       <NuxtPage />
     </AuthProvider>
     <NuxtPage v-else />

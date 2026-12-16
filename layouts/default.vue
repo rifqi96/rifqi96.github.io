@@ -1,12 +1,10 @@
 <script setup lang="ts">
-import { useTheme } from "vuetify";
 import CrossDomainLink from "~/components/CrossDomainLink.vue";
 import CrossDomainButton from "~/components/CrossDomainButton.vue";
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
 const route = useRoute();
 const drawer = ref(false);
-const scrollPosition = ref(0);
 const isScrolled = ref(false);
 const isMobile = ref(false);
 const isLoading = ref(false);
@@ -17,26 +15,21 @@ const { isAuthenticated } = useAuth();
 const config = useRuntimeConfig();
 const consoleUrl = buildDomainUrl(config.public.consoleDomain, "/");
 
-// Theme toggle functionality
-const theme = useTheme();
+// Public site theme (dark first, persisted in a cookie)
+const { isDark, themeName, toggle: toggleTheme, mode } = useSiteTheme();
+useHead({
+  htmlAttrs: { "data-site-theme": mode },
+});
 
-// Toggle between light and dark themes
-function toggleTheme() {
-  theme.global.name.value = theme.global.current.value.dark ? "light" : "dark";
-}
-
-// Check if we're in a section that should have a transparent navbar
+// The home hero is dark-on-dark already: keep the bar transparent over it
 const transparentNavbar = computed<boolean>(() => {
   return route.path === "/" && !isScrolled.value;
 });
 
-// Update scroll position
 const updateScroll = () => {
-  scrollPosition.value = window.scrollY;
-  isScrolled.value = scrollPosition.value > 50;
+  isScrolled.value = window.scrollY > 24;
 };
 
-// Check if we're on mobile
 const checkMobile = () => {
   isMobile.value = window.innerWidth < 960;
 };
@@ -46,10 +39,8 @@ const startLoading = () => {
   isLoading.value = true;
   loadingProgress.value = 0;
 
-  // Simulate progress with randomized increments
   const simulateProgress = () => {
     if (loadingProgress.value < 90) {
-      // Random progress between 5-15%
       const increment = Math.random() * 10 + 5;
       loadingProgress.value = Math.min(loadingProgress.value + increment, 90);
       loadingTimer.value = window.setTimeout(simulateProgress, 200);
@@ -68,7 +59,6 @@ const completeLoading = () => {
 
   loadingProgress.value = 100;
 
-  // Fade out the loader after completion
   setTimeout(() => {
     isLoading.value = false;
     loadingProgress.value = 0;
@@ -83,14 +73,15 @@ watch(
   },
 );
 
-// Watch for router events
+// Cursor spotlight on every section that opts in with data-spotlight
+useSpotlight();
+
 onMounted(() => {
   updateScroll();
   checkMobile();
-  window.addEventListener("scroll", updateScroll);
+  window.addEventListener("scroll", updateScroll, { passive: true });
   window.addEventListener("resize", checkMobile);
 
-  // Set up navigation hooks
   const router = useRouter();
 
   router.beforeEach(() => {
@@ -102,124 +93,112 @@ onMounted(() => {
     completeLoading();
   });
 });
+
+onUnmounted(() => {
+  window.removeEventListener("scroll", updateScroll);
+  window.removeEventListener("resize", checkMobile);
+});
 </script>
 
 <template>
-  <v-app>
+  <v-app :theme="themeName" class="site-app">
     <!-- Loading Bar -->
     <div v-if="isLoading" class="loading-bar-container">
       <div class="loading-bar" :style="{ width: `${loadingProgress}%` }"></div>
     </div>
 
-    <!-- App Bar with glass effect when scrolled -->
     <v-app-bar
-      :elevation="isScrolled ? 1 : 0"
+      :elevation="0"
+      height="64"
       app
-      :class="[
-        'app-bar-transition',
-        transparentNavbar ? 'bg-transparent' : 'glass-navbar',
-        isScrolled ? 'scrolled' : '',
-      ]"
+      :class="['site-bar', { 'site-bar--solid': !transparentNavbar }]"
     >
-      <!-- Mobile only: Hamburger icon -->
-      <v-app-bar-nav-icon
-        v-if="isMobile"
-        @click="drawer = !drawer"
-        :color="transparentNavbar ? 'white' : 'primary'"
-      ></v-app-bar-nav-icon>
+      <div class="site-bar__inner rr-container">
+        <!-- Mobile only: Hamburger icon -->
+        <v-app-bar-nav-icon
+          v-if="isMobile"
+          class="mr-1"
+          aria-label="Open navigation"
+          @click="drawer = !drawer"
+        ></v-app-bar-nav-icon>
 
-      <!-- Logo / Name -->
-      <v-toolbar-title>
-        <CrossDomainLink
-          to="/"
-          class="logo-link"
-          :style="{
-            color: transparentNavbar ? 'white' : 'var(--v-primary-base)',
-          }"
-        >
-          <img
-            src="/initials-logo.svg"
-            alt="RR"
-            class="initials-logo"
-            :style="{
-              filter: transparentNavbar ? 'brightness(0) invert(1)' : 'none',
-            }"
-          />
+        <!-- Logo -->
+        <CrossDomainLink to="/" class="logo-link" aria-label="Home">
+          <img src="/initials-logo.svg" alt="RR" class="initials-logo" />
         </CrossDomainLink>
-      </v-toolbar-title>
 
-      <v-spacer></v-spacer>
+        <v-spacer></v-spacer>
 
-      <!-- Mobile only: Theme toggle in navbar -->
-      <!-- <v-btn
-        v-if="isMobile"
-        icon
-        @click="toggleTheme"
-        :color="transparentNavbar ? 'white' : 'primary'"
-        class="mr-2"
-      >
-        <v-icon>{{
-          theme.global.current.value.dark
-            ? "mdi-weather-sunny"
-            : "mdi-weather-night"
-        }}</v-icon>
-      </v-btn> -->
+        <!-- Desktop only: Navigation links -->
+        <nav v-if="!isMobile" class="desktop-nav rr-mono">
+          <CrossDomainButton
+            to="/"
+            className="nav-btn"
+            variant="text"
+            size="small"
+            exact
+            >Home</CrossDomainButton
+          >
+          <CrossDomainButton
+            to="/projects"
+            className="nav-btn"
+            variant="text"
+            size="small"
+            >Projects</CrossDomainButton
+          >
+          <CrossDomainButton
+            v-if="isAuthenticated"
+            :to="consoleUrl"
+            :external="true"
+            className="nav-btn"
+            variant="text"
+            size="small"
+          >
+            <v-icon start size="small">mdi-console</v-icon>
+            Console
+          </CrossDomainButton>
+        </nav>
 
-      <!-- Desktop only: Navigation links -->
-      <div v-if="!isMobile" class="desktop-nav px-6">
-        <CrossDomainButton
-          to="/"
-          :className="['nav-btn mr-2', { 'white--text': transparentNavbar }]"
+        <v-btn
+          icon
           variant="text"
-          exact
-          >Home</CrossDomainButton
+          size="small"
+          class="theme-toggle ml-2"
+          aria-label="Toggle theme"
+          @click="toggleTheme"
         >
-        <CrossDomainButton
-          to="/projects"
-          :className="['nav-btn mr-2', { 'white--text': transparentNavbar }]"
-          variant="text"
-          >Projects</CrossDomainButton
-        >
-        <CrossDomainButton
-          v-if="isAuthenticated"
-          :to="consoleUrl"
-          :external="true"
-          :className="['nav-btn', { 'white--text': transparentNavbar }]"
-          variant="text"
-        >
-          <v-icon start>mdi-console</v-icon>
-          Console
-        </CrossDomainButton>
+          <v-icon size="20">{{
+            isDark ? "mdi-weather-sunny" : "mdi-weather-night"
+          }}</v-icon>
+        </v-btn>
       </div>
     </v-app-bar>
 
     <!-- Mobile Navigation Drawer -->
-    <v-navigation-drawer v-model="drawer" app temporary>
+    <v-navigation-drawer v-model="drawer" app temporary class="site-drawer">
       <div class="drawer-header py-6 px-4">
         <img src="/logo.svg" alt="Rifqi Ruhyattamam" class="full-logo mb-2" />
-        <p class="text-subtitle-2">Software Engineer</p>
+        <p class="drawer-subtitle rr-mono">Software Engineer</p>
       </div>
 
-      <v-divider></v-divider>
-
-      <v-list nav>
-        <v-list-item to="/" class="nav-item">
+      <v-list nav class="rr-mono">
+        <v-list-item to="/" class="nav-item" exact>
           <template v-slot:prepend>
-            <v-icon>mdi-home</v-icon>
+            <v-icon size="small">mdi-home</v-icon>
           </template>
           <v-list-item-title>Home</v-list-item-title>
         </v-list-item>
 
         <v-list-item to="/projects" class="nav-item">
           <template v-slot:prepend>
-            <v-icon>mdi-folder-multiple</v-icon>
+            <v-icon size="small">mdi-folder-multiple</v-icon>
           </template>
           <v-list-item-title>Projects</v-list-item-title>
         </v-list-item>
 
         <v-list-item v-if="isAuthenticated" :href="consoleUrl" class="nav-item">
           <template v-slot:prepend>
-            <v-icon>mdi-console</v-icon>
+            <v-icon size="small">mdi-console</v-icon>
           </template>
           <v-list-item-title>Console</v-list-item-title>
         </v-list-item>
@@ -227,12 +206,17 @@ onMounted(() => {
 
       <template v-slot:append>
         <div class="pa-4">
-          <v-btn block color="primary" href="mailto:mail@rifqi.dev">
+          <v-btn
+            block
+            color="primary"
+            variant="flat"
+            href="mailto:mail@rifqi.dev"
+          >
             Get In Touch
           </v-btn>
         </div>
-        <div v-if="isAuthenticated" class="pa-4">
-          <v-btn block color="error" to="/logout"> Logout </v-btn>
+        <div v-if="isAuthenticated" class="px-4 pb-4">
+          <v-btn block variant="outlined" to="/logout"> Logout </v-btn>
         </div>
       </template>
     </v-navigation-drawer>
@@ -243,128 +227,158 @@ onMounted(() => {
     </v-main>
 
     <!-- Footer -->
-    <v-footer class="mt-auto footer">
-      <v-container>
-        <v-row>
-          <v-col cols="12" md="4" class="mb-4 mb-md-0">
-            <h3 class="text-h6 mb-3">
-              <img
-                src="/logo.svg"
-                alt="Rifqi Ruhyattamam"
-                class="full-logo mb-2"
-              />
-            </h3>
-            <p class="text-body-2">
+    <footer class="footer">
+      <div class="rr-container">
+        <div class="footer-grid">
+          <div class="footer-brand">
+            <img
+              src="/logo.svg"
+              alt="Rifqi Ruhyattamam"
+              class="full-logo mb-3"
+            />
+            <p class="footer-text">
               Software Engineer focused on building elegant, performant
               applications using modern web technologies.
             </p>
-          </v-col>
+          </div>
 
-          <!-- In the template, modify the Links section in the footer -->
-          <v-col cols="12" md="4" class="mb-4 mb-md-0">
-            <h3 class="text-subtitle-1 mb-3">Links</h3>
-            <div class="d-flex flex-column">
-              <CrossDomainLink to="/" class="footer-link mb-1"
-                >Home</CrossDomainLink
-              >
-              <CrossDomainLink to="/projects" class="footer-link mb-1"
+          <div>
+            <h3 class="footer-heading rr-mono">Links</h3>
+            <div class="footer-links">
+              <CrossDomainLink to="/" class="footer-link">Home</CrossDomainLink>
+              <CrossDomainLink to="/projects" class="footer-link"
                 >Projects</CrossDomainLink
               >
               <CrossDomainLink
                 v-if="isAuthenticated"
                 :to="consoleUrl"
                 :external="true"
-                class="footer-link mb-1"
+                class="footer-link"
                 >Console</CrossDomainLink
               >
               <CrossDomainLink
                 v-if="isAuthenticated"
                 to="/logout"
-                class="footer-link mb-1"
+                class="footer-link"
                 >Logout</CrossDomainLink
               >
             </div>
-          </v-col>
+          </div>
 
-          <v-col cols="12" md="4">
-            <h3 class="text-subtitle-1 mb-3">Connect</h3>
-            <div class="d-flex footer-social">
-              <!-- Desktop only: Theme toggle in footer -->
-              <!-- <v-btn
-                v-if="!isMobile"
-                icon
-                @click="toggleTheme"
-                class="mr-2"
-                aria-label="Toggle theme"
-              >
-                <v-icon>{{
-                  theme.global.current.value.dark
-                    ? "mdi-weather-sunny"
-                    : "mdi-weather-night"
-                }}</v-icon>
-              </v-btn> -->
+          <div>
+            <h3 class="footer-heading rr-mono">Connect</h3>
+            <div class="footer-social">
               <v-btn
                 icon
+                variant="outlined"
+                size="small"
                 href="https://github.com/rifqi96"
                 target="_blank"
                 rel="noopener"
                 aria-label="GitHub"
               >
-                <v-icon>mdi-github</v-icon>
+                <v-icon size="18">mdi-github</v-icon>
               </v-btn>
               <v-btn
                 icon
+                variant="outlined"
+                size="small"
                 href="https://linkedin.com/in/rifqi-ruhyattamam"
                 target="_blank"
                 rel="noopener"
                 aria-label="LinkedIn"
               >
-                <v-icon>mdi-linkedin</v-icon>
+                <v-icon size="18">mdi-linkedin</v-icon>
               </v-btn>
               <v-btn
                 icon
+                variant="outlined"
+                size="small"
                 href="https://twitter.com/rifqi_qi"
                 target="_blank"
                 rel="noopener"
                 aria-label="Twitter"
               >
-                <v-icon>mdi-twitter</v-icon>
+                <v-icon size="18">mdi-twitter</v-icon>
               </v-btn>
             </div>
-          </v-col>
-        </v-row>
+          </div>
+        </div>
 
-        <v-divider class="my-4"></v-divider>
-
-        <div class="text-center text-body-2">
+        <div class="footer-bottom rr-mono">
           &copy; {{ new Date().getFullYear() }} — Rifqi Ruhyattamam. All rights
           reserved.
         </div>
-      </v-container>
-    </v-footer>
+      </div>
+    </footer>
   </v-app>
 </template>
 
 <style scoped>
-/* General styles */
-.app-bar-transition {
-  transition: all 0.3s ease;
+.site-app {
+  background: var(--rr-bg) !important;
 }
 
-.glass-navbar {
-  background: var(--v-surface-base, rgba(255, 255, 255, 0.85)) !important;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--v-surface-variant, rgba(234, 234, 234, 0.8));
+/* App bar */
+.site-bar {
+  background: transparent !important;
+  color: var(--rr-text) !important;
+  border-bottom: 1px solid transparent;
+  transition:
+    background-color var(--rr-duration) var(--rr-ease),
+    border-color var(--rr-duration) var(--rr-ease);
 }
 
-.bg-transparent {
-  background-color: transparent !important;
-  color: white;
+.site-bar--solid {
+  background: color-mix(in srgb, var(--rr-bg) 82%, transparent) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom-color: var(--rr-rule);
 }
 
-.scrolled {
-  box-shadow: 0 1px 12px rgba(0, 0, 0, 0.1);
+.site-bar :deep(.v-toolbar__content) {
+  padding: 0;
+}
+
+.site-bar__inner {
+  display: flex;
+  align-items: center;
+  height: 100%;
+}
+
+.desktop-nav {
+  display: flex;
+  gap: 4px;
+}
+
+.desktop-nav :deep(.nav-btn) {
+  font-family: var(--rr-font-mono);
+  font-size: 0.8125rem;
+  color: var(--rr-muted);
+  letter-spacing: 0;
+}
+
+.desktop-nav :deep(.nav-btn:hover),
+.desktop-nav :deep(.nav-btn.v-btn--active) {
+  color: var(--rr-text);
+}
+
+.desktop-nav :deep(.nav-btn.v-btn--active .v-btn__overlay) {
+  opacity: 0;
+}
+
+.desktop-nav :deep(.nav-btn.v-btn--active) {
+  background: transparent;
+  box-shadow: inset 0 -1px 0 var(--rr-accent);
+  border-radius: 0;
+}
+
+.theme-toggle {
+  color: var(--rr-muted);
+}
+
+.theme-toggle:hover {
+  color: var(--rr-text);
 }
 
 /* Loading Bar */
@@ -373,97 +387,132 @@ onMounted(() => {
   top: 0;
   left: 0;
   width: 100%;
-  height: 6px;
-  background-color: rgba(50, 50, 50, 0.5);
+  height: 2px;
   overflow: hidden;
   z-index: 2000;
 }
 
 .loading-bar {
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    var(--v-primary-base),
-    var(--v-primary-lighten1)
-  );
+  background: var(--rr-accent);
   transition: width 0.2s ease-out;
-  box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
 }
 
 /* Logo */
 .logo-link {
-  font-weight: 600;
-  text-decoration: none;
-  font-size: 1.3rem;
-  letter-spacing: -0.5px;
-  color: var(--v-primary-base);
-  transition: color 0.3s ease;
+  display: inline-flex;
+  align-items: center;
 }
 
-.white--text {
-  color: white !important;
+.initials-logo {
+  height: 40px;
+  width: auto;
+  filter: var(--rr-logo-filter);
 }
 
-.nav-btn {
-  color: var(--v-primary-base);
-  text-transform: none;
+.full-logo {
+  height: 48px;
+  width: auto;
+  display: block;
+  filter: var(--rr-logo-filter);
 }
 
 /* Drawer */
+.site-drawer {
+  background: var(--rr-surface) !important;
+  border-right: 1px solid var(--rr-rule) !important;
+}
+
 .drawer-header {
-  background: linear-gradient(
-    135deg,
-    var(--v-primary-base),
-    var(--v-primary-darken1)
-  );
-  color: white;
+  border-bottom: 1px solid var(--rr-rule);
+}
+
+.drawer-subtitle {
+  font-size: 0.75rem;
+  color: var(--rr-muted);
 }
 
 .nav-item {
-  margin-bottom: 4px;
-  border-radius: 8px;
-  transition: background-color 0.2s ease;
-}
-
-/* Page transition */
-.fade-enter-active,
-.fade-leave-active {
-  transition: opacity 0.3s ease;
-}
-
-.fade-enter-from,
-.fade-leave-to {
-  opacity: 0;
+  margin-bottom: 2px;
+  border-radius: 4px;
+  font-size: 0.875rem;
 }
 
 /* Footer */
 .footer {
-  background-color: rgb(var(--v-theme-surface-light)) !important;
-  color: rgb(var(--v-theme-surface-dark));
+  border-top: 1px solid var(--rr-rule);
+  padding: var(--rr-space-8) 0 var(--rr-space-4);
+  background: var(--rr-bg);
+  color: var(--rr-muted);
+}
+
+.footer-grid {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr;
+  gap: var(--rr-space-6);
+}
+
+.footer-text {
+  max-width: 36ch;
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+.footer-heading {
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--rr-muted);
+  margin-bottom: var(--rr-space-2);
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .footer-link {
-  color: rgb(var(--v-theme-text-primary));
-  text-decoration: none;
-  transition: color 0.2s ease;
+  color: var(--rr-text);
+  font-size: 0.9375rem;
+  width: fit-content;
+  transition: color var(--rr-duration) var(--rr-ease);
 }
 
 .footer-link:hover {
-  color: var(--v-primary-base);
+  color: var(--rr-accent);
 }
 
 .footer-social {
+  display: flex;
   gap: 8px;
 }
-.initials-logo {
-  height: 64px;
-  width: auto;
-  vertical-align: middle;
+
+.footer-social .v-btn {
+  border-color: var(--rr-rule-strong);
+  color: var(--rr-muted);
 }
 
-.full-logo {
-  height: 64px;
-  width: auto;
-  display: block;
+.footer-social .v-btn:hover {
+  color: var(--rr-accent);
+}
+
+.footer-bottom {
+  margin-top: var(--rr-space-6);
+  padding-top: var(--rr-space-3);
+  border-top: 1px solid var(--rr-rule);
+  font-size: 0.75rem;
+  color: var(--rr-muted);
+}
+
+@media (max-width: 960px) {
+  .footer-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .footer-brand {
+    grid-column: 1 / -1;
+  }
 }
 </style>

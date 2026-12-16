@@ -2,6 +2,18 @@
 import { useAuth } from "../composables/useAuth";
 import LoginDialog from "./LoginDialog.vue";
 
+const props = withDefaults(
+  defineProps<{
+    /**
+     * Hold back the content until auth is initialised. Needed for pages that
+     * depend on the session; public pages pass `false` so the server renders
+     * them in full (SEO, first paint).
+     */
+    blocking?: boolean;
+  }>(),
+  { blocking: true },
+);
+
 const showLoginDialog = ref(false);
 const { initAuth, isAuthenticated } = useAuth();
 const initialized = ref(false);
@@ -40,9 +52,13 @@ defineExpose({
 </script>
 
 <template>
-  <div v-if="initialized" class="auth-provider">
+  <div v-if="initialized || !props.blocking" class="auth-provider">
     <!-- Authentication dialog -->
-    <LoginDialog v-model:show="showLoginDialog" @login="initAuth" />
+    <LoginDialog
+      v-if="initialized"
+      v-model:show="showLoginDialog"
+      @login="initAuth"
+    />
 
     <!-- Content slot for the rest of the app -->
     <slot></slot>

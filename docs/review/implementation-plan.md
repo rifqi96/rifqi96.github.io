@@ -6,7 +6,7 @@ remaining phases are designed so each one can ship on its own.
 | Phase | What | Depends on | Size |
 | --- | --- | --- | --- |
 | 0 | Auth rewrite, security fixes, quick wins | — | ✅ done |
-| 1 | Design system + landing page redesign (visual only, copy unchanged) | — | L |
+| 1 | Design system + landing page redesign (visual only, copy unchanged) | — | ✅ done (see "Phase 1 — as built") |
 | 2 | Project detail pages + gallery (optional per project) | — | M |
 | 3 | AI-assisted project writing (OpenRouter + ChatGPT plan OAuth), keys in settings DB | Phase 2 schema | M |
 | 4 | Clean-up backlog (robots, sitemap, fonts/icons, dead code, CI) | — | S |
@@ -106,6 +106,79 @@ theme, with a working toggle.
 - Optional, separate from this phase: the Stats section's "100% Client
   Satisfaction" and hard-coded "35+" (see findings §4). The redesign keeps
   them unless you decide otherwise.
+
+### Email/password sign-in and local test setup (2026-12-16)
+
+- The login page has an email/password form above "Sign in with Google". It
+  uses Supabase's Email provider; Google OAuth is unchanged. The role and
+  whitelist rules are the same for both methods.
+- **Production:** password accounts only work once the Email provider is on
+  (Supabase dashboard → Authentication → Providers). Turn public sign-ups off
+  and create accounts in the dashboard; the site has no sign-up form.
+- `scripts/seed-local.ts` seeds a local Supabase with three test accounts
+  (superadmin, whitelisted member, non-whitelisted visitor) and sample data.
+  It refuses any non-local URL.
+- Console blog routes now use the console layout (they rendered inside the
+  public layout before).
+- UAT against the local stack: owner reaches the console dashboard, projects,
+  experience and blog; the margin calculator loads its options; a
+  non-whitelisted user gets "Access Denied"; wrong passwords show an error;
+  logout clears the shared session.
+
+### Phase 1 — as built (2026-12-16)
+
+Decisions taken for the open questions above (all easy to change later):
+
+- **Featured projects:** unchanged (the `is_featured` flag in the CMS).
+- **Hero dataset:** Supabase only, no GitHub token. The hero shows a
+  technology × project matrix of the published projects (rows: the 8 most
+  used technologies, columns: projects, row totals as bars), served by
+  `GET /api/stats` (`server/api/stats.get.ts`, cached 1 h, stale-while-
+  revalidate). Technology names are folded with `utils/technology.util.ts`
+  ("Vue 3", "vue3", "Vue.js" → Vue).
+- **Vuetify:** kept. Two new themes, `siteDark` (default) and `siteLight`,
+  are used only by `layouts/default.vue` (`<v-app :theme>`); the console
+  keeps the old `light` theme. The choice is stored in the `rr-theme` cookie
+  so the server renders the right theme (no flash). Toggle in the app bar.
+- **Stats:** values unchanged ("35+", "100%"); each now has a small graphic
+  (year ruler, unit squares, skill-level bars, meter).
+
+What changed:
+
+- `assets/css/tokens.css`: colour, type, spacing and motion tokens scoped
+  to the site themes; `main.css` lost the Vite-template rules (`button`,
+  `h1`, `em`, `prefers-color-scheme`) and the Google Fonts `@import`.
+- Fonts self-hosted with `@nuxt/fonts` (Inter Tight, JetBrains Mono, plus
+  Poppins for the console). Pinned to `^0.11.4`: 1.x needs `@nuxt/kit` 4.
+- D3 modules `d3-scale` + `d3-array` only (no `d3-shape` was needed).
+- Charts (`domains/home/components/charts/`): `HeroChart`, `SkillHeatmap`,
+  `ExperienceTimeline`. SVG/HTML rendered on the server in their final state;
+  below-the-fold charts animate once on scroll (`useRevealOnScroll`), never
+  when the visitor prefers reduced motion. Each has an accessible label and
+  the hero chart a visually-hidden data table.
+- Sections rebuilt on a 12-column grid with numbered headers
+  (`SectionHeader`), horizontal featured cards with the CTA always visible,
+  editorial About, heat-strip Skills, Gantt-style Experience with linked
+  details, minimal Contact and footer. `/projects` uses the same cards.
+- `AuthProvider` no longer hides public pages until auth has initialised:
+  only routes with the `auth` middleware wait. Before this, the server sent
+  an empty `<main>` for every public page (no content for crawlers, slow
+  first paint).
+- Copy: unchanged, except the auth login card now inverts its logo on dark.
+
+Found during UAT (not design):
+
+- **Anonymous visitors can't read `media` or `work_experiences`**, so on the
+  live site logged-out visitors see no project images and an empty Work
+  Experience section. `media`'s "read for everyone" policy has no `USING`
+  clause (matches no rows); `work_experiences` is authenticated-only.
+  Migration `supabase/migrations/20261216000000_public_read_homepage_data.sql`
+  fixes both; **not applied** — apply it to the production project when
+  you're happy with it. Until then those two areas stay empty for visitors.
+
+Not verified: Lighthouse numbers (dev server only), the console and the
+margin calculator in the browser (both need a signed-in whitelisted user),
+and blog post pages (no published posts in the database).
 
 ---
 

@@ -56,6 +56,9 @@ export default defineNuxtConfig({
     "@nuxtjs/sitemap",
     "@nuxt/image",
 
+    // Self-hosted fonts (no render-blocking Google Fonts @import)
+    "@nuxt/fonts",
+
     // UI modules
     (_options, nuxt) => {
       nuxt.hooks.hook("vite:extendConfig", (config) => {
@@ -126,7 +129,28 @@ export default defineNuxtConfig({
   },
 
   // Include global CSS
-  css: ["/assets/css/main.css", "/components/Editor/styles/editor.scss"],
+  css: [
+    "/assets/css/main.css",
+    "/assets/css/tokens.css",
+    "/components/Editor/styles/editor.scss",
+  ],
+
+  // Fonts: Inter Tight + JetBrains Mono for the public site, Poppins for the
+  // console. @nuxt/fonts downloads and serves them from the app.
+  fonts: {
+    families: [
+      { name: "Inter Tight", provider: "google", weights: ["400 700"] },
+      { name: "JetBrains Mono", provider: "google", weights: ["400 600"] },
+      {
+        name: "Poppins",
+        provider: "google",
+        weights: [300, 400, 500, 600, 700],
+      },
+    ],
+    defaults: {
+      subsets: ["latin", "latin-ext"],
+    },
+  },
 
   // Configure content module
   content: {

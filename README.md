@@ -148,7 +148,7 @@ The route to this is `auth.{domain}`
 
 ### Prerequisites
 
-- Node.js (v16 or later)
+- Node.js 24 (as pinned for Vercel)
 - Yarn (preferred) or npm
 
 ### Installation
@@ -166,6 +166,27 @@ yarn build
 # Locally preview production build
 yarn preview
 ```
+
+### Local Supabase with test data
+
+Everything (public pages, console, margin calculator) can run against a local
+Supabase instead of production. Docker must be running.
+
+```bash
+# Start Supabase locally and apply supabase/migrations
+GOOGLE_OAUTH_CLIENT_ID=local GOOGLE_OAUTH_CLIENT_SECRET=local npx supabase start
+
+# Seed test users, projects, experience, a blog post and margin calculator options
+SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=<service_role key from `npx supabase status`> node scripts/seed-local.ts
+```
+
+Then point `.env` at it (`NUXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321`, the
+local anon key) and use the `rifqi.localhost` hosts from `.env.example`, so the
+session cookie is shared between the main, auth and console subdomains.
+
+Sign in at `http://auth.rifqi.localhost:3000/login` with email and password.
+The seed script lists the test accounts (superadmin, whitelisted member,
+non-whitelisted visitor) and their local-only password.
 
 ## Development Workflow
 
