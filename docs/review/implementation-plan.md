@@ -8,7 +8,7 @@ remaining phases are designed so each one can ship on its own.
 | 0 | Auth rewrite, security fixes, quick wins | — | ✅ done |
 | 1 | Design system + landing page redesign (visual only, copy unchanged) | — | ✅ done (see "Phase 1 — as built") |
 | 2 | Project detail pages + gallery (optional per project) | — | ✅ done (see "Phase 2 — as built") |
-| 3 | AI-assisted project writing (OpenRouter + ChatGPT plan OAuth), keys in settings DB | Phase 2 schema | M |
+| 3 | AI-assisted project writing (OpenRouter + ChatGPT plan OAuth), keys in settings DB | Phase 2 schema | ✅ OpenRouter done (see "Phase 3 — as built"); ChatGPT plan deferred |
 | 4 | Clean-up backlog (robots, sitemap, fonts/icons, dead code, CI) | — | ✅ done (see "Phase 4 — as built") |
 
 Phases 1 and 2 are independent and can run in parallel; phase 3 needs phase
@@ -520,6 +520,53 @@ A full draft is about 1–2K input + 1–1.5K output tokens: a few cents on
 OpenRouter depending on the model chosen, and $0 extra on the ChatGPT plan
 (counts against your plan's usage allowance).
 
+
+### Phase 3 — as built (2026-12-17)
+
+Built steps 1–3 of 3.5 (OpenRouter only). Step 4, the ChatGPT plan provider,
+waits until OpenAI issues a client ID for the site (decided 2026-12-17).
+
+- **Migration** `20261217010000_secret_options_and_ai.sql`:
+  `options.is_secret`; all `options` policies now exclude secret rows (so no
+  browser client, the superadmin's included, can read them);
+  `set_secret_option` / `get_secret_option` / `delete_secret_option` around
+  Supabase Vault, executable by `service_role` only; `projects.ai_brief`;
+  `ai_requests` (RLS on, no policies: server only) for the rate limit and
+  usage log.
+- **Server** (`server/utils/`, `server/api/console/ai/`): service-role
+  client; `requireSuperadmin` checks a `Authorization: Bearer` access token
+  (not the cookie, so other sites can't trigger the routes) and
+  `profiles.role`. Routes: `GET/PUT settings` (key write-only, returned as
+  `{ isSet, last4, updatedAt }`), `GET models` (OpenRouter models with
+  `structured_outputs`), `POST test`, `POST project-draft` (draft or
+  rewrite-selection, streamed as SSE: `start` → `progress` → `done`/`error`).
+  OpenRouter is called with plain `fetch` (no SDK needed without the ChatGPT
+  provider): Chat Completions, `stream`, strict `json_schema`,
+  `provider.require_parameters`. Partial JSON is read as it streams for the
+  live preview; the final answer is validated with zod, HTML sanitised to
+  p/h2/h3/ul/ol/li/strong/em/a/code/blockquote (`sanitize-html`), the
+  description cut to ~280 characters. 30 requests per hour per user; each
+  request logged with model, latency, tokens and status (no prompt text).
+- **Console:** Settings → "AI writer" card (key, model picker with prices,
+  test, usage this hour). In the project form, "Write with AI" opens a side
+  panel: six optional interview questions (saved as `ai_brief`), target
+  (description / write-up / both; write-up only with a detail page), write
+  fresh or rewrite what's there, streamed preview (plain text until the
+  sanitised result arrives), Insert / Discard. "Rewrite selection" works in
+  the description and the write-up editor, with an optional instruction;
+  only the selected range is replaced.
+- **Testing:** against a local mock (`NUXT_AI_OPENROUTER_BASE_URL`), not
+  the real OpenRouter. Unit tests for the partial-JSON reader and the
+  sanitiser.
+- **Production:** apply the migration, make sure `NUXT_SUPABASE_SERVICE_KEY`
+  is set in Vercel, then add the OpenRouter key and model in Console →
+  Settings. A long draft streams for up to ~30–60 s; Vercel's default
+  function duration covers it, but if drafts get cut off, raise
+  `maxDuration`.
+- **Not moved:** the margin calculator's `MC_ALEEERT_DEFAULT_API_SECRET`
+  stays a whitelisted (browser-readable) option. The calculator writes it
+  into the order text whitelisted users copy into their alerts, so they must
+  see it; a secret option would gain nothing.
 
 ---
 

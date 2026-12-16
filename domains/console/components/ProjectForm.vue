@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AiRewriteDialog from "@/domains/console/components/AiRewriteDialog.vue";
+import AiWriterPanel from "@/domains/console/components/AiWriterPanel.vue";
 import ProjectContentEditor from "@/domains/console/components/ProjectContentEditor.vue";
 import ProjectGalleryManager from "@/domains/console/components/ProjectGalleryManager.vue";
 import { mediaService } from "@/domains/console/services/media.service";
@@ -6,6 +8,12 @@ import {
   projectService,
   type ProjectInput,
 } from "@/domains/console/services/project.service";
+import type {
+  DraftResult,
+  ProjectBrief,
+  ProjectFacts,
+  RewriteSelection,
+} from "@/types/Ai";
 import type { Media } from "@/types/Media";
 import type { Project } from "@/types/Project";
 import { generateSlug } from "@/utils/input.util";
@@ -46,6 +54,7 @@ const toForm = (project?: Project | null) => ({
   role: project?.role ?? "",
   outcome: project?.outcome ?? "",
   content: project?.content ?? "",
+  ai_brief: (project?.ai_brief ?? {}) as ProjectBrief,
 });
 
 const form = ref(toForm(props.project));
@@ -184,12 +193,99 @@ async function submit() {
     role: value.role.trim() || null,
     outcome: value.outcome.trim() || null,
     content: value.content || null,
+    ai_brief: Object.values(value.ai_brief).some((answer) => answer?.trim())
+      ? value.ai_brief
+      : null,
   } as ProjectInput);
 }
 
 const contentEditorRef = ref<InstanceType<typeof ProjectContentEditor> | null>(
   null,
 );
+
+// AI writer
+
+/** Facts from the form the AI may use */
+const facts = computed<ProjectFacts>(() => ({
+  title: form.value.title,
+  technologies: form.value.technologies,
+  link: form.value.link,
+  repoUrl: form.value.repo_url,
+  startDate: form.value.start_date,
+  endDate: form.value.end_date,
+  role: form.value.has_detail_page ? form.value.role : undefined,
+  outcome: form.value.has_detail_page ? form.value.outcome : undefined,
+}));
+
+const writerOpen = ref(false);
+
+function insertDraft(result: DraftResult) {
+  if (result.description) form.value.description = result.description;
+  if (result.content) form.value.content = result.content;
+}
+
+// "Rewrite selection" in the description textarea or the write-up editor
+const descriptionRange = ref<{ start: number; end: number } | null>(null);
+const contentHasSelection = ref(false);
+const rewriteOpen = ref(false);
+const rewriteSelection = ref<RewriteSelection | null>(null);
+let contentRange: { from: number; to: number } | null = null;
+
+function trackDescriptionSelection(event: Event) {
+  // The listeners sit on the whole field: ignore events from its buttons
+  if (!(event.target instanceof HTMLTextAreaElement)) return;
+  const textarea = event.target;
+  descriptionRange.value =
+    textarea.selectionEnd > textarea.selectionStart
+      ? { start: textarea.selectionStart, end: textarea.selectionEnd }
+      : null;
+}
+
+function rewriteDescription() {
+  const range = descriptionRange.value;
+  if (!range) return;
+  const text = form.value.description;
+  rewriteSelection.value = {
+    field: "description",
+    text: text.slice(range.start, range.end),
+    before: text.slice(0, range.start),
+    after: text.slice(range.end),
+  };
+  contentRange = null;
+  rewriteOpen.value = true;
+}
+
+function rewriteContent() {
+  const selection = contentEditorRef.value?.getSelection();
+  if (!selection) return;
+  contentRange = { from: selection.from, to: selection.to };
+  rewriteSelection.value = {
+    field: "content",
+    text: selection.text,
+    before: selection.before,
+    after: selection.after,
+  };
+  rewriteOpen.value = true;
+}
+
+function applyRewrite(replacement: string) {
+  const selection = rewriteSelection.value;
+  if (!selection) return;
+  if (selection.field === "description" && descriptionRange.value) {
+    const { start, end } = descriptionRange.value;
+    const text = form.value.description;
+    form.value.description =
+      text.slice(0, start) + replacement + text.slice(end);
+    descriptionRange.value = null;
+  } else if (selection.field === "content" && contentRange) {
+    contentEditorRef.value?.replaceRange(
+      contentRange.from,
+      contentRange.to,
+      replacement,
+    );
+    contentRange = null;
+  }
+}
 
 defineExpose({ form, contentEditorRef });
 </script>
@@ -208,7 +304,20 @@ defineExpose({ form, contentEditorRef });
     </v-alert>
 
     <v-card class="mb-4">
-      <v-card-title class="text-subtitle-1 pt-4 px-4">Project</v-card-title>
+      <v-card-title class="text-subtitle-1 pt-4 px-4 d-flex align-center">
+        Project
+        <v-spacer />
+        <v-btn
+          variant="tonal"
+          color="primary"
+          size="small"
+          prepend-icon="mdi-creation"
+          :disabled="saving"
+          @click="writerOpen = true"
+        >
+          Write with AI
+        </v-btn>
+      </v-card-title>
       <v-card-text class="pa-4">
         <v-row>
           <v-col cols="12">
@@ -220,16 +329,32 @@ defineExpose({ form, contentEditorRef });
             />
           </v-col>
           <v-col cols="12">
-            <slot name="description-append" />
             <v-textarea
               v-model="form.description"
               label="Short description"
-              hint="Shown on the project card"
+              hint="Shown on the project card. Select text to rewrite part of it."
               persistent-hint
               auto-grow
               rows="3"
               :disabled="saving"
-            />
+              @select="trackDescriptionSelection"
+              @keyup="trackDescriptionSelection"
+              @mouseup="trackDescriptionSelection"
+            >
+              <template #append-inner>
+                <v-btn
+                  v-if="descriptionRange"
+                  size="x-small"
+                  variant="tonal"
+                  color="primary"
+                  prepend-icon="mdi-creation"
+                  @mousedown.prevent
+                  @click="rewriteDescription"
+                >
+                  Rewrite
+                </v-btn>
+              </template>
+            </v-textarea>
           </v-col>
           <v-col cols="12">
             <v-combobox
@@ -412,13 +537,26 @@ defineExpose({ form, contentEditorRef });
             <div class="d-flex align-center mb-2">
               <p class="text-subtitle-2">Write-up</p>
               <v-spacer />
-              <slot name="content-toolbar" />
+              <v-btn
+                size="small"
+                variant="tonal"
+                color="primary"
+                prepend-icon="mdi-creation"
+                :disabled="!contentHasSelection || saving"
+                title="Select text in the write-up first"
+                @mousedown.prevent
+                @click="rewriteContent"
+              >
+                Rewrite selection
+              </v-btn>
             </div>
-            <slot name="content-before" />
             <ProjectContentEditor
               ref="contentEditorRef"
               v-model="form.content"
               :disabled="saving"
+              @selection-change="
+                (value: boolean) => (contentHasSelection = value)
+              "
             />
           </v-col>
           <v-col cols="12">
@@ -434,6 +572,21 @@ defineExpose({ form, contentEditorRef });
         </v-row>
       </v-card-text>
     </v-card>
+
+    <AiWriterPanel
+      v-model="writerOpen"
+      v-model:brief="form.ai_brief"
+      :facts="facts"
+      :existing="{ description: form.description, content: form.content }"
+      :has-detail-page="form.has_detail_page"
+      @insert="insertDraft"
+    />
+    <AiRewriteDialog
+      v-model="rewriteOpen"
+      :selection="rewriteSelection"
+      :facts="facts"
+      @replace="applyRewrite"
+    />
 
     <div class="d-flex justify-end">
       <v-btn color="primary" type="submit" size="large" :loading="saving">

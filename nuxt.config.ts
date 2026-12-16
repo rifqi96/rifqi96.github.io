@@ -26,6 +26,9 @@ export default defineNuxtConfig({
     },
     // Private server-side config
     supabaseServiceKey: process.env.NUXT_SUPABASE_SERVICE_KEY,
+    // OpenRouter API base (NUXT_AI_OPENROUTER_BASE_URL); empty = openrouter.ai.
+    // Only for testing the AI writer against a local mock.
+    aiOpenrouterBaseUrl: "",
   },
 
   // Configure TypeScript

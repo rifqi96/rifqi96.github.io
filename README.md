@@ -191,6 +191,10 @@ Sign in at `http://auth.rifqi.localhost:3000/login` with email and password.
 The seed script lists the test accounts (superadmin, whitelisted member,
 non-whitelisted visitor) and their local-only password.
 
+The console's AI writer also needs `NUXT_SUPABASE_SERVICE_KEY` (the local
+`SERVICE_ROLE_KEY`) in `.env`; its OpenRouter key and model are set in
+Console → Settings → AI writer.
+
 ## Development Workflow
 
 ### Code Style and Linting

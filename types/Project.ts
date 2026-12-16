@@ -1,3 +1,4 @@
+import type { ProjectBrief } from "./Ai";
 import type { Media } from "./Media";
 
 export interface Project {
@@ -27,6 +28,8 @@ export interface Project {
   role?: string | null;
   /** One-line result */
   outcome?: string | null;
+  /** Answers given to the AI writer, kept to regenerate later */
+  ai_brief?: ProjectBrief | null;
   created_at: string;
   updated_at: string;
   gallery?: ProjectMedia[];

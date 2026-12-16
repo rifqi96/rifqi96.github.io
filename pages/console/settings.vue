@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AiSettingsCard from "@/domains/console/components/AiSettingsCard.vue";
 import { useOptions } from "@/domains/console/composables/useOptions";
 import type { AppOption } from "@/types/Option";
 import { OptionAccessLevel } from "@/types/Option";
@@ -118,6 +119,8 @@ const formatDate = (dateString: string) => {
         </v-btn>
       </div>
     </div>
+
+    <AiSettingsCard />
 
     <v-alert v-if="error" type="error" class="mb-6">
       {{ error }}
