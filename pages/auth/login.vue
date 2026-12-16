@@ -1,9 +1,6 @@
 <script setup lang="ts">
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
-const config = useRuntimeConfig();
-const mainDomain = config.public.mainDomain;
-
 // Auth login page
 definePageMeta({
   layout: "default",
@@ -20,22 +17,36 @@ useHead({
   ],
 });
 
-const { loading, error, isAuthenticated, signInWithGoogle } = useAuth();
+const route = useRoute();
+const {
+  loading,
+  error,
+  isAuthenticated,
+  initAuth,
+  signInWithGoogle,
+  getPostLoginUrl,
+} = useAuth();
 const rememberMe = ref(true);
 
-// Check if already authenticated and redirect if needed
+// Where to go after login (validated against our own domains later).
+const requestedRedirect = computed(() =>
+  typeof route.query.redirect === "string" ? route.query.redirect : undefined,
+);
+
+// Already signed in (shared cookie session): skip the login form.
 onMounted(async () => {
-  const { initAuth } = useAuth();
   await initAuth();
 
   if (isAuthenticated.value) {
-    // Already authenticated, redirect to home
-    return navigateTo(mainDomain);
+    window.location.replace(getPostLoginUrl(requestedRedirect.value));
   }
 });
 
 const handleGoogleLogin = async () => {
-  await signInWithGoogle({ rememberMe: rememberMe.value });
+  await signInWithGoogle({
+    rememberMe: rememberMe.value,
+    redirectTo: requestedRedirect.value,
+  });
 };
 </script>
 

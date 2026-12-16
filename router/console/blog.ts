@@ -9,7 +9,8 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: "Blog Management",
       middleware: ["auth"],
-      requireRole: UserRole.SUPERADMIN,
+      requiredRole: UserRole.SUPERADMIN,
+      requireWhitelist: true,
     },
   },
   {
@@ -19,7 +20,8 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: "New Blog Post",
       middleware: ["auth"],
-      requireRole: UserRole.SUPERADMIN,
+      requiredRole: UserRole.SUPERADMIN,
+      requireWhitelist: true,
     },
   },
   {
@@ -29,7 +31,8 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: "Edit Blog Post",
       middleware: ["auth"],
-      requireRole: UserRole.SUPERADMIN,
+      requiredRole: UserRole.SUPERADMIN,
+      requireWhitelist: true,
     },
   },
 ];

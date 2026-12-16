@@ -15,7 +15,7 @@ const loadingTimer = ref<number | null>(null);
 const { isAuthenticated } = useAuth();
 
 const config = useRuntimeConfig();
-const baseURL = computed(() => config.public.baseURL || "");
+const consoleUrl = buildDomainUrl(config.public.consoleDomain, "/");
 
 // Theme toggle functionality
 const theme = useTheme();
@@ -182,7 +182,7 @@ onMounted(() => {
         >
         <CrossDomainButton
           v-if="isAuthenticated"
-          :to="config.public.consoleDomain"
+          :to="consoleUrl"
           :external="true"
           :className="['nav-btn', { 'white--text': transparentNavbar }]"
           variant="text"
@@ -217,11 +217,7 @@ onMounted(() => {
           <v-list-item-title>Projects</v-list-item-title>
         </v-list-item>
 
-        <v-list-item
-          v-if="isAuthenticated"
-          :href="config.public.consoleDomain"
-          class="nav-item"
-        >
+        <v-list-item v-if="isAuthenticated" :href="consoleUrl" class="nav-item">
           <template v-slot:prepend>
             <v-icon>mdi-console</v-icon>
           </template>
@@ -276,7 +272,7 @@ onMounted(() => {
               >
               <CrossDomainLink
                 v-if="isAuthenticated"
-                :to="config.public.consoleDomain"
+                :to="consoleUrl"
                 :external="true"
                 class="footer-link mb-1"
                 >Console</CrossDomainLink

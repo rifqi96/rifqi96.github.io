@@ -1,6 +1,6 @@
 <script setup lang="ts">
 const config = useRuntimeConfig();
-const mainDomain = config.public.mainDomain;
+const homeUrl = buildDomainUrl(config.public.mainDomain, "/");
 
 // Not authorized page
 definePageMeta({
@@ -42,7 +42,7 @@ useHead({
           color="primary"
           size="large"
           prepend-icon="mdi-home"
-          :href="mainDomain"
+          :href="homeUrl"
         >
           Return to Homepage
         </v-btn>

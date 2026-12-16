@@ -9,6 +9,8 @@ export const supabaseAuth = {
     const supabase = useSupabaseClient();
     const { rememberMe } = options;
 
+    // Must stay on the Supabase "Redirect URLs" allow-list as-is (no query
+    // string); the post-login destination is kept in sessionStorage instead.
     const redirectTo = `${window.location.origin}/callback`;
 
     return supabase.auth.signInWithOAuth({
@@ -22,10 +24,11 @@ export const supabaseAuth = {
     });
   },
 
-  // Sign out
+  // Sign out of this browser. The session cookie is shared by every
+  // subdomain, so this signs out of rifqi.dev, auth.* and console.* at once.
   async signOut() {
     const supabase = useSupabaseClient();
-    return supabase.auth.signOut();
+    return supabase.auth.signOut({ scope: "local" });
   },
 
   // Get the current session

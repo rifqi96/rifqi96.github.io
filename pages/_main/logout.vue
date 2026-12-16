@@ -4,17 +4,9 @@ import { useAuth } from "@/domains/auth/composables/useAuth";
 const { signOut } = useAuth();
 const config = useRuntimeConfig();
 
-// Execute logout on mount
+// The session cookie is shared by every subdomain, so one sign-out is enough.
 onMounted(async () => {
-  await signOut();
-
-  // Check if we're not already on the auth domain
-  if (window.location.hostname !== config.public.authDomain) {
-    const authDomainPrefix = config.public.authDomain.startsWith("localhost")
-      ? `http://${config.public.authDomain}`
-      : config.public.authDomain;
-    window.location.replace(`${authDomainPrefix}/login`);
-  }
+  await signOut({ redirectTo: buildDomainUrl(config.public.mainDomain, "/") });
 });
 </script>
 

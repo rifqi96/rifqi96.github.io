@@ -12,7 +12,7 @@ useHead({
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
 
-const { loading, error, handleAuthCallback } = useAuth();
+const { loading, error, handleAuthCallback, getLoginUrl } = useAuth();
 
 // Process authentication on mount
 onMounted(async () => {
@@ -34,7 +34,9 @@ onMounted(async () => {
         <v-alert v-else-if="error" type="error" class="mt-4">
           {{ error }}
           <div class="mt-4">
-            <v-btn color="primary" to="/auth/login"> Return to Login </v-btn>
+            <v-btn color="primary" :href="getLoginUrl()">
+              Return to Login
+            </v-btn>
           </div>
         </v-alert>
 
