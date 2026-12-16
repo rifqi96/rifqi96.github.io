@@ -22,7 +22,8 @@ apply safe quick wins, and write implementation plans for the larger asks:
 | 5   | Write implementation plan ([implementation-plan.md](implementation-plan.md)) | complete    |
 | 6   | Implement Phase 0: auth rewrite + security + quick wins | complete    |
 | 7   | Verify (typecheck / lint / build)                       | complete    |
-| 8   | Phase 1–3 (redesign, project pages, AI CMS)             | not started — awaiting go-ahead |
+| 8   | Phase 1: landing page redesign                          | complete    |
+| 9   | Phases 2–3 (project pages, AI CMS)                      | not started |
 
 ## Key decisions
 

@@ -31,3 +31,11 @@
   via OpenAI's interest form; documented flow (PKCE, scopes, refresh rotation,
   Responses API restrictions) captured in the plan. Secrets: `options.is_secret`
   + Supabase Vault + service-role-only RPCs.
+
+- Phase 1 (landing page redesign) implemented; see implementation-plan.md
+  "Phase 1 — as built". UAT in Chrome against the production Supabase
+  project (anon key, read-only): desktop and 390px mobile, dark and light
+  themes, theme cookie + SSR, chart hover/scroll-reveal, drawer, /projects,
+  /blog, auth login. Project images and Work Experience were tested with
+  injected data because anonymous reads of `media` / `work_experiences` are
+  blocked by RLS (migration added, not applied).

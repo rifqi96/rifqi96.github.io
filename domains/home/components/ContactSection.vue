@@ -3,81 +3,81 @@
 </script>
 
 <template>
-  <section class="contact-section">
-    <v-container>
-      <div class="contact-content">
-        <h2 class="contact-title">Ready to bring your ideas to life?</h2>
-        <p class="contact-text">
-          Let's work together to build something amazing.
-        </p>
+  <section class="rr-section contact-section">
+    <div class="contact-grid-bg" aria-hidden="true"></div>
+    <div class="rr-container contact-inner">
+      <h2 class="contact-title">Ready to bring your ideas to life?</h2>
+      <p class="contact-text">
+        Let's work together to build something amazing.
+      </p>
+      <div class="contact-actions">
         <v-btn
           href="mailto:mail@rifqi.dev"
           color="primary"
+          variant="flat"
           size="x-large"
-          class="mt-6"
+          append-icon="mdi-arrow-right"
+          class="contact-btn"
           >Get in Touch</v-btn
         >
       </div>
-    </v-container>
+    </div>
   </section>
 </template>
 
 <style scoped>
-/* Contact Section */
 .contact-section {
-  padding: 100px 0;
-  background: linear-gradient(
-    135deg,
-    var(--v-primary-base),
-    rgb(var(--v-theme-primary))
-  );
-  color: white;
-  text-align: center;
+  overflow: hidden;
 }
 
-.contact-content {
-  max-width: 800px;
-  margin: 0 auto;
+.contact-grid-bg {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(
+      to right,
+      var(--rr-grid) 1px,
+      transparent 1px
+    ),
+    linear-gradient(to bottom, var(--rr-grid) 1px, transparent 1px);
+  background-size: 72px 72px;
+  mask-image: linear-gradient(to bottom, transparent, #000 40%, transparent);
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent,
+    #000 40%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+.contact-inner {
+  position: relative;
 }
 
 .contact-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-  color: rgba(var(--v-theme-on-background), var(--v-high-emphasis-opacity));
+  max-width: 18ch;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.025em;
+  color: var(--rr-text);
+  margin-bottom: var(--rr-space-3);
 }
 
 .contact-text {
-  font-size: 1.2rem;
-  opacity: 0.9;
-  margin-bottom: 24px;
-  color: rgb(var(--v-theme-text-muted));
+  font-size: 1.25rem;
+  color: var(--rr-muted);
+  margin-bottom: var(--rr-space-6);
 }
 
-/* Animation for section */
-.section-animation {
-  opacity: 0;
-  transform: translateY(30px);
-  transition:
-    opacity 0.8s ease,
-    transform 0.8s ease;
+.contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--rr-space-3);
 }
 
-.section-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Media Queries */
-@media (max-width: 960px) {
-  .contact-title {
-    font-size: 2rem;
-  }
-}
-
-@media (max-width: 600px) {
-  .contact-section {
-    padding: 60px 0;
-  }
+.contact-btn {
+  border-radius: var(--rr-radius);
 }
 </style>

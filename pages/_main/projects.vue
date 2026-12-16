@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import axios from "axios";
 import ProjectsList from "@/domains/home/components/ProjectsList.vue";
 
 definePageMeta({
@@ -20,31 +19,50 @@ useHead({
 </script>
 
 <template>
-  <v-container>
-    <v-row>
-      <v-col cols="12">
-        <h1 class="text-h3 mb-6">Projects</h1>
-        <p class="text-subtitle-1 mb-8">
+  <div class="projects-page">
+    <div class="rr-container">
+      <header class="projects-header">
+        <h1 class="projects-title">Projects</h1>
+        <p class="projects-intro">
           Here are some of my recent projects. Click on any card to explore
           more.
         </p>
-      </v-col>
-    </v-row>
+      </header>
 
-    <v-row>
-      <v-col cols="12">
-        <ProjectsList />
-      </v-col>
-    </v-row>
-  </v-container>
+      <ProjectsList />
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.loading-projects {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 300px;
-  font-size: 1.5rem;
+.projects-page {
+  padding: var(--rr-space-12) 0 var(--rr-space-16);
+}
+
+.projects-header {
+  padding-bottom: var(--rr-space-6);
+  margin-bottom: var(--rr-space-6);
+  border-bottom: 1px solid var(--rr-rule);
+}
+
+.projects-title {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--rr-text);
+  margin-bottom: var(--rr-space-2);
+}
+
+.projects-intro {
+  max-width: 52ch;
+  font-size: 1.125rem;
+  color: var(--rr-muted);
+}
+
+@media (max-width: 600px) {
+  .projects-page {
+    padding: var(--rr-space-8) 0 var(--rr-space-12);
+  }
 }
 </style>

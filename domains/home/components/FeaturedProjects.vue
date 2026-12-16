@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useProject } from "@/domains/home/composables/useProject";
 import ProjectCard from "./ProjectCard.vue";
+import SectionHeader from "./SectionHeader.vue";
 
 const { projects: featuredProjects, status } = useProject(true);
 const isLoading = computed(
@@ -9,116 +10,74 @@ const isLoading = computed(
 </script>
 
 <template>
-  <section class="projects-section">
-    <v-container>
-      <div class="section-header">
-        <h2 class="section-title">Featured Projects</h2>
-        <div class="section-divider"></div>
-        <p class="section-description">
-          A selection of my recent work and experiments
-        </p>
-      </div>
+  <section class="rr-section projects-section">
+    <div class="rr-container">
+      <SectionHeader
+        index="01"
+        title="Featured Projects"
+        description="A selection of my recent work and experiments"
+      />
 
       <!-- Loading state -->
       <div v-if="isLoading" class="text-center py-12">
         <v-progress-circular
           indeterminate
           color="primary"
-          size="64"
+          size="48"
+          width="2"
         ></v-progress-circular>
-        <p class="mt-4">Loading projects...</p>
+        <p class="mt-4 rr-mono loading-text">Loading projects...</p>
       </div>
 
-      <v-row v-else class="mt-8">
-        <v-col
+      <div v-else class="projects-stack">
+        <ProjectCard
           v-for="(project, index) in featuredProjects"
-          :key="index"
-          cols="12"
-          md="6"
-          lg="4"
-        >
-          <ProjectCard :project="project" />
-        </v-col>
-      </v-row>
+          :key="project.id ?? index"
+          :project="project"
+          :index="index"
+          layout="horizontal"
+        />
+      </div>
 
-      <div class="text-center mt-12">
-        <v-btn to="/projects" color="primary" size="large" variant="tonal"
+      <div class="projects-more">
+        <v-btn
+          to="/projects"
+          variant="outlined"
+          size="large"
+          append-icon="mdi-arrow-right"
+          class="projects-more-btn"
           >View All Projects</v-btn
         >
       </div>
-    </v-container>
+    </div>
   </section>
 </template>
 
 <style scoped>
-/* Section styling */
-.section-header {
-  text-align: center;
-  max-width: 800px;
-  margin: 0 auto 40px;
+.projects-stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--rr-space-3);
 }
 
-.section-title {
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin-bottom: 16px;
-  background: linear-gradient(
-    135deg,
-    var(--v-primary-base),
-    rgb(var(--v-theme-primary))
-  );
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+.projects-more {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--rr-space-6);
 }
 
-.section-divider {
-  width: 80px;
-  height: 4px;
-  background: linear-gradient(
-    to right,
-    var(--v-primary-base),
-    rgb(var(--v-theme-primary))
-  );
-  margin: 0 auto 16px;
-  border-radius: 4px;
+.projects-more-btn {
+  border-radius: var(--rr-radius);
+  border-color: var(--rr-rule-strong);
+  color: var(--rr-text);
 }
 
-.section-description {
-  font-size: 1.1rem;
-  color: rgb(var(--v-theme-text-muted));
-  max-width: 600px;
-  margin: 0 auto;
+.projects-more-btn:hover {
+  border-color: var(--rr-accent);
 }
 
-/* Animation for section */
-.section-animation {
-  opacity: 0;
-  transform: translateY(30px);
-  transition:
-    opacity 0.8s ease,
-    transform 0.8s ease;
-}
-
-.section-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Media Queries */
-@media (max-width: 960px) {
-  .projects-section {
-    padding: 80px 0;
-  }
-
-  .section-title {
-    font-size: 2rem;
-  }
-}
-
-@media (max-width: 600px) {
-  .projects-section {
-    padding: 60px 0;
-  }
+.loading-text {
+  font-size: 0.8125rem;
+  color: var(--rr-muted);
 }
 </style>
