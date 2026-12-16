@@ -213,6 +213,78 @@
   }
 }
 
+/* Long-form text written in the console editor (project pages) */
+.rr-prose {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+  color: var(--rr-text);
+}
+
+.rr-prose > * + * {
+  margin-top: 1em;
+}
+
+.rr-prose h2,
+.rr-prose h3 {
+  margin-top: 2em;
+  font-weight: 600;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.rr-prose h2 {
+  font-size: 1.625rem;
+}
+
+.rr-prose h3 {
+  font-size: 1.25rem;
+}
+
+.rr-prose a {
+  color: var(--rr-accent);
+  text-underline-offset: 3px;
+}
+
+.rr-prose ul,
+.rr-prose ol {
+  padding-left: 1.4em;
+}
+
+.rr-prose li + li {
+  margin-top: 0.35em;
+}
+
+.rr-prose blockquote {
+  padding-left: 1em;
+  border-left: 2px solid var(--rr-accent);
+  color: var(--rr-muted);
+}
+
+.rr-prose code {
+  padding: 0.1em 0.35em;
+  font-family: var(--rr-font-mono);
+  font-size: 0.875em;
+  background: var(--rr-raised);
+  border-radius: 3px;
+}
+
+.rr-prose pre {
+  padding: 1em;
+  overflow-x: auto;
+  background: var(--rr-raised);
+  border: 1px solid var(--rr-rule);
+}
+
+.rr-prose pre code {
+  padding: 0;
+  background: none;
+}
+
+.rr-prose img {
+  max-width: 100%;
+  height: auto;
+}
+
 .rr-tag {
   display: inline-flex;
   align-items: center;

@@ -173,7 +173,9 @@ async function main() {
 
   // Projects (cleared and recreated so the seed stays idempotent)
   await supabase.from("projects").delete().ilike("title", "[Seed]%");
-  const projects = [
+  const projects: Array<
+    { title: string; gallery?: string[] } & Record<string, unknown>
+  > = [
     {
       title: "[Seed] Data Dashboard",
       description: "Real-time dashboard with charts and alerts.",
@@ -181,6 +183,22 @@ async function main() {
       link: "https://example.com",
       repo_url: "https://github.com/example/dashboard",
       is_featured: true,
+      // Detail page with a write-up and a gallery
+      slug: "seed-data-dashboard",
+      has_detail_page: true,
+      role: "Lead engineer · team of 3",
+      outcome: "Cut the time to spot a failing pipeline from hours to minutes.",
+      start_date: "2023-02-01",
+      end_date: "2024-06-30",
+      content: [
+        "<p>Operations needed one place to see every data pipeline, instead of checking five tools each morning.</p>",
+        "<h2>What I built</h2>",
+        "<ul><li>Live charts of throughput and errors, streamed from <strong>Supabase</strong> realtime.</li><li>Alert rules with quiet hours, sent to Slack.</li><li>A <code>D3.js</code> timeline of incidents.</li></ul>",
+        "<h2>Results</h2>",
+        '<p>The team stopped the morning check-in and caught two outages before customers noticed. <a href="https://example.com">See the demo</a>.</p>',
+        "<blockquote><p>Seed content for local testing.</p></blockquote>",
+      ].join(""),
+      gallery: ["Overview screen", "Alert rules", ""],
     },
     {
       title: "[Seed] Story Platform",
@@ -219,15 +237,38 @@ async function main() {
       "image/svg+xml",
       ownerId,
     );
-    const { error } = await supabase.from("projects").insert({
-      is_published: true,
-      is_available: true,
-      is_coming_soon: false,
-      ...project,
-      media_id: mediaId,
-      order: index,
-    });
-    if (error) fail(`project ${project.title}`, error);
+    const { gallery, ...fields } = project;
+    const { data: inserted, error } = await supabase
+      .from("projects")
+      .insert({
+        is_published: true,
+        is_available: true,
+        is_coming_soon: false,
+        ...fields,
+        media_id: mediaId,
+        order: index,
+      })
+      .select("id")
+      .single();
+    if (error || !inserted) fail(`project ${project.title}`, error);
+
+    for (const [position, caption] of (gallery ?? []).entries()) {
+      const galleryMediaId = await ensureMedia(
+        `seed/project-${index + 1}-gallery-${position + 1}.svg`,
+        coverSvg(caption || `Screen ${position + 1}`, 200 + position * 50),
+        "image/svg+xml",
+        ownerId,
+      );
+      const { error: galleryError } = await supabase
+        .from("project_media")
+        .insert({
+          project_id: inserted!.id,
+          media_id: galleryMediaId,
+          caption: caption || null,
+          order: position,
+        });
+      if (galleryError) fail(`gallery of ${project.title}`, galleryError);
+    }
   }
 
   // Work experience

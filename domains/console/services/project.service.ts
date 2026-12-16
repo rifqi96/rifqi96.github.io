@@ -1,5 +1,11 @@
 import type { Media } from "@/types/Media";
-import type { Project } from "@/types/Project";
+import type { Project, ProjectMedia } from "@/types/Project";
+
+/** Fields the console can write (not the id, timestamps or joins) */
+export type ProjectInput = Omit<
+  Project,
+  "id" | "created_at" | "updated_at" | "media" | "gallery"
+>;
 
 // Project services
 export const projectService = {
@@ -30,9 +36,7 @@ export const projectService = {
   },
 
   // Create a new project
-  async createProject(
-    project: Omit<Project, "id" | "created_at" | "updated_at" | "media">,
-  ) {
+  async createProject(project: ProjectInput) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("projects")
@@ -45,12 +49,7 @@ export const projectService = {
   },
 
   // Update a project
-  async updateProject(
-    id: string,
-    project: Partial<
-      Omit<Project, "id" | "created_at" | "updated_at" | "media">
-    >,
-  ) {
+  async updateProject(id: string, project: Partial<ProjectInput>) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("projects")
@@ -71,9 +70,7 @@ export const projectService = {
   },
 
   // Import projects from CSV
-  async importFromCSV(
-    projects: Omit<Project, "id" | "created_at" | "updated_at" | "media">[],
-  ) {
+  async importFromCSV(projects: ProjectInput[]) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("projects")
@@ -82,5 +79,74 @@ export const projectService = {
 
     if (error) throw error;
     return data as Project[];
+  },
+
+  /** Whether a slug is free (ignoring the project being edited) */
+  async isSlugAvailable(slug: string, exceptId?: string) {
+    const supabase = useSupabaseClient();
+    let query = supabase.from("projects").select("id").eq("slug", slug);
+    if (exceptId) query = query.neq("id", exceptId);
+    const { data, error } = await query.limit(1);
+    if (error) throw error;
+    return !data?.length;
+  },
+
+  // Gallery
+
+  async getGallery(projectId: string) {
+    const supabase = useSupabaseClient();
+    const { data, error } = await supabase
+      .from("project_media")
+      .select("*, media(*)")
+      .eq("project_id", projectId)
+      .order("order", { ascending: true })
+      .order("created_at", { ascending: true });
+
+    if (error) throw error;
+    return data as ProjectMedia[];
+  },
+
+  async addToGallery(projectId: string, mediaId: string, order: number) {
+    const supabase = useSupabaseClient();
+    const { data, error } = await supabase
+      .from("project_media")
+      .insert({ project_id: projectId, media_id: mediaId, order })
+      .select("*, media(*)")
+      .single();
+
+    if (error) throw error;
+    return data as ProjectMedia;
+  },
+
+  async updateGalleryCaption(id: string, caption: string | null) {
+    const supabase = useSupabaseClient();
+    const { error } = await supabase
+      .from("project_media")
+      .update({ caption })
+      .eq("id", id);
+    if (error) throw error;
+  },
+
+  /** Save the gallery order: the position in `ids` becomes `order` */
+  async reorderGallery(ids: string[]) {
+    const supabase = useSupabaseClient();
+    const results = await Promise.all(
+      ids.map((id, order) =>
+        supabase.from("project_media").update({ order }).eq("id", id),
+      ),
+    );
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw failed.error;
+  },
+
+  /** Remove an image from the gallery and delete the file */
+  async removeFromGallery(item: Pick<ProjectMedia, "media_id">) {
+    const supabase = useSupabaseClient();
+    // Deleting the media row cascades to project_media and the storage file
+    const { error } = await supabase
+      .from("media")
+      .delete()
+      .eq("id", item.media_id);
+    if (error) throw error;
   },
 };

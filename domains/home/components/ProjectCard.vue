@@ -57,6 +57,13 @@ const resetImageShift = () => {
   imageShift.value = { x: 0, y: 0 };
 };
 
+// Projects with a detail page link to it; the external link stays secondary
+const detailPath = computed(() =>
+  props.project.has_detail_page && props.project.slug
+    ? `/projects/${props.project.slug}`
+    : null,
+);
+
 const hasLink = computed(
   () => !!props.project.link && props.project.is_available,
 );
@@ -96,7 +103,12 @@ const hasLink = computed(
       <div v-if="label" class="project-index rr-mono" aria-hidden="true">
         {{ label }}
       </div>
-      <h3 class="project-title">{{ project.title }}</h3>
+      <h3 class="project-title">
+        <NuxtLink v-if="detailPath" :to="detailPath" class="project-title-link">
+          {{ project.title }}
+        </NuxtLink>
+        <template v-else>{{ project.title }}</template>
+      </h3>
       <p class="project-description">{{ project.description }}</p>
 
       <ul v-if="technologies.length" class="project-tags" role="list">
@@ -114,7 +126,28 @@ const hasLink = computed(
 
       <div class="project-actions">
         <v-btn
-          v-if="hasLink"
+          v-if="detailPath"
+          :to="detailPath"
+          color="primary"
+          variant="flat"
+          append-icon="mdi-arrow-right"
+          class="project-cta"
+        >
+          Read more
+        </v-btn>
+        <v-btn
+          v-if="hasLink && detailPath"
+          :href="project.link"
+          target="_blank"
+          rel="noopener"
+          variant="outlined"
+          icon="mdi-arrow-top-right"
+          size="small"
+          class="project-repo"
+          :aria-label="`Visit ${project.title}`"
+        />
+        <v-btn
+          v-else-if="hasLink"
           :href="project.link"
           @click="(e: Event) => handleLinkNavigation(project.link!, e, router)"
           color="primary"
@@ -173,6 +206,17 @@ const hasLink = computed(
 
 .project-card:hover {
   border-color: var(--rr-rule-strong);
+}
+
+.project-title-link {
+  color: inherit;
+  text-decoration: none;
+}
+
+.project-title-link:hover,
+.project-title-link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 
 .project-image {

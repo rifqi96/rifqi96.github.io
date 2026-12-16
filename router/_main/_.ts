@@ -16,7 +16,8 @@ const routes: RouteRecordRaw[] = [
   })),
   ...projects.map((route) => ({
     ...route,
-    path: route.path === "/_main" ? "/projects" : route.path,
+    path:
+      route.path === "/_main" ? "/projects" : route.path.replace("/_main", ""),
     meta: { ...route.meta, subdomain: "main" },
   })),
   ...marginCalculator.map((route) => ({

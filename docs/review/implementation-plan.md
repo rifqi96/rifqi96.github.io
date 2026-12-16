@@ -7,7 +7,7 @@ remaining phases are designed so each one can ship on its own.
 | --- | --- | --- | --- |
 | 0 | Auth rewrite, security fixes, quick wins | — | ✅ done |
 | 1 | Design system + landing page redesign (visual only, copy unchanged) | — | ✅ done (see "Phase 1 — as built") |
-| 2 | Project detail pages + gallery (optional per project) | — | M |
+| 2 | Project detail pages + gallery (optional per project) | — | ✅ done (see "Phase 2 — as built") |
 | 3 | AI-assisted project writing (OpenRouter + ChatGPT plan OAuth), keys in settings DB | Phase 2 schema | M |
 | 4 | Clean-up backlog (robots, sitemap, fonts/icons, dead code, CI) | — | ✅ done (see "Phase 4 — as built") |
 
@@ -246,6 +246,39 @@ UPDATE projects SET slug = lower(regexp_replace(title, '[^a-zA-Z0-9]+', '-', 'g'
     dependency), caption per image, delete.
 - Service: `projectService.getGallery / addToGallery / reorderGallery /
   removeFromGallery`.
+
+### Phase 2 — as built (2026-12-17)
+
+- **Migration** `20261217000000_project_details.sql`: `slug` (unique,
+  lowercase-dash format, backfilled from titles with an id suffix on
+  duplicates), `has_detail_page` (off by default; needs a slug), `content`,
+  `role`, `outcome`; table `project_media` (caption, order) with RLS
+  (visitors only see galleries of published projects; superadmin manages).
+  Deleting a project deletes its gallery images and files. `content_blocks`
+  was left out: the blog's block parser is a stub, so it would only store
+  `[]`.
+- **Public:** `/projects/:slug` (`pages/_main/projects/[slug].vue`) for
+  published projects with a detail page, 404 otherwise. Role · dates, outcome,
+  technologies, links, cover, write-up (`.rr-prose`), and a masonry gallery
+  with a `<dialog>` lightbox (arrow keys, buttons, swipe, Esc, backdrop
+  click; focus returns to the thumbnail). Per-page title, description,
+  og:image (cover) and canonical URL. Cards with a detail page get "Read
+  more" and a small external-link button; the title links too. Detail pages
+  are in the sitemap. Plain lazy `<img>` instead of `<NuxtImg>`: IPX would
+  need the Supabase host whitelisted and adds a function call per image.
+- **Console:** `domains/console/components/ProjectForm.vue` shared by add and
+  edit (adds start/end dates, which the old forms didn't have). "Detail page"
+  card: page address (follows the title until edited, checked for
+  duplicates), role, outcome, write-up editor
+  (`ProjectContentEditor.vue`, TipTap with p/h2/h3/lists/quote/code/link;
+  the blog editor's required featured-image + block layout didn't fit) and
+  `ProjectGalleryManager.vue` (multi-upload or drop, captions, drag or
+  up/down buttons to reorder, delete; saved immediately). New projects with a
+  detail page open in the editor after creation so the gallery can be added.
+- **Seed:** "[Seed] Data Dashboard" has a detail page, write-up and a
+  3-image gallery.
+- **Production:** apply the migration (`npx supabase db push`) before
+  deploying.
 
 ---
 

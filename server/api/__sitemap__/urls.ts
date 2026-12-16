@@ -5,23 +5,41 @@ interface SitemapEntry {
 
 /**
  * Pages of the main site that exist only in the database: published blog
- * posts. Listed in sitemap.xml next to the static pages in nuxt.config
- * (`sitemap.sources`).
+ * posts and project detail pages. Listed in sitemap.xml next to the static
+ * pages in nuxt.config (`sitemap.sources`).
  */
 export default defineEventHandler(async (): Promise<SitemapEntry[]> => {
-  const { data, error } = await usePublicSupabase()
-    .from("blog_posts")
-    .select("slug, updated_at, published_at")
-    .eq("is_published", true)
-    .order("published_at", { ascending: false });
+  const supabase = usePublicSupabase();
+  const [posts, projects] = await Promise.all([
+    supabase
+      .from("blog_posts")
+      .select("slug, updated_at, published_at")
+      .eq("is_published", true)
+      .order("published_at", { ascending: false }),
+    supabase
+      .from("projects")
+      .select("slug, updated_at")
+      .eq("is_published", true)
+      .eq("has_detail_page", true)
+      .not("slug", "is", null)
+      .order("order", { ascending: true }),
+  ]);
 
-  if (error) {
-    console.error("Sitemap: failed to load blog posts:", error.message);
-    return [];
+  if (posts.error) {
+    console.error("Sitemap: failed to load blog posts:", posts.error.message);
+  }
+  if (projects.error) {
+    console.error("Sitemap: failed to load projects:", projects.error.message);
   }
 
-  return (data ?? []).map((post) => ({
-    loc: `/blog/${post.slug}`,
-    lastmod: post.updated_at ?? post.published_at ?? undefined,
-  }));
+  return [
+    ...(projects.data ?? []).map((project) => ({
+      loc: `/projects/${project.slug}`,
+      lastmod: project.updated_at ?? undefined,
+    })),
+    ...(posts.data ?? []).map((post) => ({
+      loc: `/blog/${post.slug}`,
+      lastmod: post.updated_at ?? post.published_at ?? undefined,
+    })),
+  ];
 });
