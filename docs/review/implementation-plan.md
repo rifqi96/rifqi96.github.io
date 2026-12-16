@@ -535,6 +535,31 @@ OpenRouter depending on the model chosen, and $0 extra on the ChatGPT plan
   `scripts/og/og-default.html`; set site-wide in `layouts/default.vue`, blog
   posts with an image still use their own.
 
+### Design review follow-up (D + E) — as built (2026-12-17)
+
+From the design review after Phase 1 (A–C were built with Phase 1):
+
+- **D1 — Technology network** (`charts/TechNetwork.vue`) replaces the
+  self-rated skill bars in Technical Expertise. Nodes: technologies from
+  published projects and roles (top 26), sized by projects + roles; links:
+  used together (each node's 4 strongest kept). Data: `network` in
+  `GET /api/stats` (cache `site-stats-v3`). d3-force layout runs the same on
+  server and client (no hydration jump); circles can be dragged and settle
+  back; hover is linked to the page-wide technology highlight. Taller layout
+  under 640px. Falls back to plain technology tags if stats are unavailable.
+- **D2 — Stack over time** (`charts/StackOverTime.vue`) above the timeline in
+  Work Experience: a streamgraph of the technologies used each year (each
+  role adds the share of the year it ran), top 7 plus "Other"; drawn in from
+  the left on scroll; hovering a band highlights it everywhere and the
+  caption shows its roles and years.
+- **E — Polish:** timeline bars carry a dot per technology (hover to
+  highlight) and a tooltip with dates and duration; section dividers and
+  section-number rules draw as the section scrolls in (CSS scroll-driven
+  animations, named view timelines; static where unsupported or with reduced
+  motion); project images shift slightly against the cursor.
+- A technology keeps the same palette colour in every chart
+  (`technologyColorSlot` in `utils/technology.util.ts`).
+
 ## Verification checklist per phase
 
 - `yarn typecheck`, `yarn lint`, `yarn build` pass.

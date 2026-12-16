@@ -94,10 +94,10 @@ onBeforeUnmount(() => {
 const { active } = useTechHighlight();
 const glowStyle = computed(() => {
   if (!active.value || !stats.value) return undefined;
-  const index = stats.value.usage.findIndex(
-    (entry) => entry.key === active.value,
+  const slot = technologyColorSlot(
+    active.value,
+    stats.value.usage.map((entry) => entry.key),
   );
-  const slot = ((index < 0 ? active.value.length : index) % 5) + 1;
   return {
     "--hero-glow": `color-mix(in srgb, var(--rr-data-${slot}) 24%, transparent)`,
   };

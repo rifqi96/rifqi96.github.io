@@ -33,6 +33,29 @@ export interface SiteStatsRole {
   end: string | null;
 }
 
+/** A technology in the network chart. */
+export interface SiteStatsNetworkNode {
+  key: string;
+  name: string;
+  /** Published projects using it */
+  projects: number;
+  /** Roles (work experience) using it */
+  roles: number;
+}
+
+/** Two technologies used together, in `weight` projects or roles. */
+export interface SiteStatsNetworkLink {
+  source: string;
+  target: string;
+  weight: number;
+}
+
+/** Technologies across projects and roles, linked when used together. */
+export interface SiteStatsNetwork {
+  nodes: SiteStatsNetworkNode[];
+  links: SiteStatsNetworkLink[];
+}
+
 /** Response of `GET /api/stats`. */
 export interface SiteStats {
   generatedAt: string;
@@ -45,4 +68,6 @@ export interface SiteStats {
   technologyCount: number;
   /** Roles, oldest first. Empty if work experience can't be read. */
   roles: SiteStatsRole[];
+  /** Technology network for the Technical Expertise section. */
+  network: SiteStatsNetwork;
 }

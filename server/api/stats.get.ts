@@ -1,5 +1,7 @@
 import type {
   SiteStats,
+  SiteStatsNetwork,
+  SiteStatsNetworkNode,
   SiteStatsRole,
   SiteStatsTechnology,
 } from "../../types/SiteStats";
@@ -16,12 +18,106 @@ interface RoleRow {
   company: string;
   start_date: string;
   end_date: string | null;
+  technologies: string[] | null;
 }
 
 /** Technologies shown in the hero matrix. */
 const MAX_TECHNOLOGIES = 8;
 /** Technologies shown as bars in the stats strip. */
 const MAX_USAGE = 12;
+/** Technologies (circles) in the network chart. */
+const MAX_NETWORK_NODES = 26;
+/** Strongest links kept per technology, so the network stays readable. */
+const MAX_LINKS_PER_NODE = 4;
+
+/** Distinct technology keys of one project or role, with a display name. */
+const technologySet = (
+  names: string[] | null,
+  labels: Map<string, string>,
+): string[] => {
+  const keys = new Set<string>();
+  for (const raw of names ?? []) {
+    const key = technologyKey(raw);
+    if (!key) continue;
+    keys.add(key);
+    if (!labels.has(key)) labels.set(key, technologyLabel(key, raw));
+  }
+  return [...keys];
+};
+
+/**
+ * Technologies as a network: one node per technology (sized by how many
+ * projects and roles use it), linked when two are used together. Only the
+ * most used technologies and each one's strongest links are kept.
+ */
+const buildNetwork = (
+  projectSets: string[][],
+  roleSets: string[][],
+  labels: Map<string, string>,
+): SiteStatsNetwork => {
+  const nodes = new Map<string, SiteStatsNetworkNode>();
+  const count = (sets: string[][], field: "projects" | "roles") => {
+    for (const set of sets) {
+      for (const key of set) {
+        const node = nodes.get(key) ?? {
+          key,
+          name: labels.get(key) ?? key,
+          projects: 0,
+          roles: 0,
+        };
+        node[field] += 1;
+        nodes.set(key, node);
+      }
+    }
+  };
+  count(projectSets, "projects");
+  count(roleSets, "roles");
+
+  const kept = [...nodes.values()]
+    .sort(
+      (a, b) =>
+        b.projects + b.roles - (a.projects + a.roles) ||
+        a.name.localeCompare(b.name),
+    )
+    .slice(0, MAX_NETWORK_NODES);
+  const keptKeys = new Set(kept.map((node) => node.key));
+
+  const weights = new Map<string, number>();
+  for (const set of [...projectSets, ...roleSets]) {
+    const keys = set.filter((key) => keptKeys.has(key)).sort();
+    for (let i = 0; i < keys.length; i++) {
+      for (let j = i + 1; j < keys.length; j++) {
+        const pair = `${keys[i]}\u0000${keys[j]}`;
+        weights.set(pair, (weights.get(pair) ?? 0) + 1);
+      }
+    }
+  }
+
+  const all = [...weights.entries()]
+    .map(([pair, weight]) => {
+      const [source, target] = pair.split("\u0000");
+      return { source, target, weight };
+    })
+    .sort(
+      (a, b) =>
+        b.weight - a.weight ||
+        a.source.localeCompare(b.source) ||
+        a.target.localeCompare(b.target),
+    );
+
+  // Keep a link if it is among the strongest of either end
+  const perNode = new Map<string, number>();
+  const links = all.filter((link) => {
+    const a = perNode.get(link.source) ?? 0;
+    const b = perNode.get(link.target) ?? 0;
+    if (a >= MAX_LINKS_PER_NODE && b >= MAX_LINKS_PER_NODE) return false;
+    perNode.set(link.source, a + 1);
+    perNode.set(link.target, b + 1);
+    return true;
+  });
+
+  return { nodes: kept, links };
+};
 
 /**
  * Aggregates the public portfolio data drawn on the home page: the
@@ -42,7 +138,7 @@ export default defineCachedEventHandler(
         .order("created_at", { ascending: false }),
       supabase
         .from("work_experiences")
-        .select("position, company, start_date, end_date")
+        .select("position, company, start_date, end_date, technologies")
         .order("start_date", { ascending: true }),
     ]);
 
@@ -82,14 +178,22 @@ export default defineCachedEventHandler(
     );
 
     // Work experience is optional: the strip falls back to a plain ruler
-    const roles: SiteStatsRole[] = rolesResult.error
+    const roleRows = rolesResult.error
       ? []
-      : ((rolesResult.data ?? []) as RoleRow[]).map((role) => ({
-          position: role.position,
-          company: role.company,
-          start: role.start_date,
-          end: role.end_date,
-        }));
+      : ((rolesResult.data ?? []) as RoleRow[]);
+    const roles: SiteStatsRole[] = roleRows.map((role) => ({
+      position: role.position,
+      company: role.company,
+      start: role.start_date,
+      end: role.end_date,
+    }));
+
+    const labels = new Map(ranked.map((tech) => [tech.key, tech.name]));
+    const network = buildNetwork(
+      projectKeys,
+      roleRows.map((role) => technologySet(role.technologies, labels)),
+      labels,
+    );
 
     return {
       generatedAt: new Date().toISOString(),
@@ -104,12 +208,13 @@ export default defineCachedEventHandler(
         .map(({ key, name, count }) => ({ key, name, count })),
       technologyCount: ranked.length,
       roles,
+      network,
     };
   },
   {
     // Bump the name when the response shape changes, so old cache entries
     // are never served
-    name: "site-stats-v2",
+    name: "site-stats-v3",
     maxAge: 60 * 60,
     swr: true,
   },

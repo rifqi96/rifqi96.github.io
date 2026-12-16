@@ -44,3 +44,15 @@ export function technologyLabel(key: string, fallback: string): string {
 export function cleanTechnology(name: string): string {
   return name.trim();
 }
+
+/**
+ * Palette slot (1–5, `--rr-data-N`) for a technology: the order of the most
+ * used technologies, so a technology has the same colour in every chart.
+ */
+export function technologyColorSlot(
+  key: string,
+  rankedKeys: readonly string[],
+): number {
+  const index = rankedKeys.indexOf(key);
+  return ((index < 0 ? key.length : index) % 5) + 1;
+}

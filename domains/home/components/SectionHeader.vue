@@ -62,6 +62,49 @@ defineProps<{
   color: var(--rr-muted);
 }
 
+/* The number slides in and its rule draws as the header scrolls into view */
+@keyframes header-rule {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes header-index {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* Timed against the whole header, not the 1px rule itself */
+    .section-header {
+      view-timeline-name: --section-header;
+    }
+
+    .section-rule {
+      transform-origin: left;
+      animation: header-rule linear both;
+      animation-timeline: --section-header;
+      animation-range: entry 0% cover 35%;
+    }
+
+    .section-index {
+      animation: header-index linear both;
+      animation-timeline: --section-header;
+      animation-range: entry 0% cover 25%;
+    }
+  }
+}
+
 @media (max-width: 760px) {
   .section-header {
     grid-template-columns: 1fr;

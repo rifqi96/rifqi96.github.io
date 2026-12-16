@@ -12,6 +12,8 @@ const props = defineProps<{
   jobs: WorkExperience[];
   /** Index of the highlighted role (shared with the details list) */
   active: number | null;
+  /** Technology keys, most used first (for the colour of each dot) */
+  rankedKeys?: string[];
 }>();
 
 const emit = defineEmits<{
@@ -22,7 +24,13 @@ const rootRef = ref<HTMLElement | null>(null);
 const { pending } = useRevealOnScroll(rootRef);
 
 const now = new Date();
-const { active: activeTech, isFaded } = useTechHighlight();
+const {
+  active: activeTech,
+  isFaded,
+  isActive: isTechActive,
+  highlight,
+  clear,
+} = useTechHighlight();
 
 const spans = computed(() =>
   props.jobs.map((job) => {
@@ -57,14 +65,50 @@ const ticks = computed(() => {
 
 const nowLeft = computed(() => x.value(now));
 
+/** "3 yrs 9 mos" */
+const formatDuration = (start: Date, end: Date) => {
+  const months = Math.max(
+    1,
+    (end.getFullYear() - start.getFullYear()) * 12 +
+      end.getMonth() -
+      start.getMonth(),
+  );
+  const years = Math.floor(months / 12);
+  const rest = months % 12;
+  return [
+    years ? `${years} ${years === 1 ? "yr" : "yrs"}` : "",
+    rest ? `${rest} ${rest === 1 ? "mo" : "mos"}` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+};
+
 const bars = computed(() =>
   spans.value.map((span) => {
     const left = x.value(span.start);
     const right = x.value(span.end);
+    // One dot per distinct technology, in the colour used by the other charts
+    const seen = new Set<string>();
+    const dots = (span.job.technologies ?? []).flatMap((name) => {
+      const key = technologyKey(name);
+      if (!key || seen.has(key)) return [];
+      seen.add(key);
+      return [
+        {
+          key,
+          name: name.trim(),
+          slot: technologyColorSlot(key, props.rankedKeys ?? []),
+        },
+      ];
+    });
     return {
       ...span,
       left,
       width: Math.max(0.8, right - left),
+      dots,
+      duration: formatDuration(span.start, span.end),
+      // Keep the tooltip inside the track on the right-hand side
+      tipAlign: left > 55 ? "end" : "start",
     };
   }),
 );
@@ -149,6 +193,45 @@ const isTechMatch = (job: WorkExperience) =>
             @focus="setActive(index)"
             @blur="setActive(null)"
           ></a>
+          <span
+            v-if="bar.dots.length"
+            class="timeline-dots"
+            :style="{ left: `${bar.left}%`, width: `${bar.width}%` }"
+          >
+            <span
+              v-for="(dot, dotIndex) in bar.dots"
+              :key="dot.key"
+              class="timeline-dot"
+              :class="{
+                'is-active': isTechActive(dot.name),
+                'is-faded': activeTech !== null && !isTechActive(dot.name),
+              }"
+              :style="{
+                '--dot-color': `var(--rr-data-${dot.slot})`,
+                transitionDelay: `${400 + index * 60 + dotIndex * 40}ms`,
+              }"
+              :title="dot.name"
+              @mouseenter="highlight(dot.name)"
+              @mouseleave="clear()"
+            ></span>
+          </span>
+          <span
+            class="timeline-tip rr-mono"
+            :class="[
+              `timeline-tip--${bar.tipAlign}`,
+              { 'is-visible': active === index },
+            ]"
+            :style="
+              bar.tipAlign === 'end'
+                ? { right: `${100 - bar.left - bar.width}%` }
+                : { left: `${bar.left}%` }
+            "
+            aria-hidden="true"
+          >
+            {{ formatMonth(bar.start) }} –
+            {{ bar.ongoing ? "Present" : formatMonth(bar.end) }}
+            · {{ bar.duration }}
+          </span>
         </div>
       </li>
     </ol>
@@ -277,6 +360,71 @@ const isTechMatch = (job: WorkExperience) =>
   transform: scaleX(0);
 }
 
+/* Technology dots along each bar */
+.timeline-dots {
+  position: absolute;
+  top: 50%;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 0;
+  padding-left: 6px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.timeline-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dot-color);
+  box-shadow: 0 0 0 2px var(--rr-bg);
+  pointer-events: auto;
+  cursor: default;
+  transition:
+    transform 200ms var(--rr-ease),
+    opacity 300ms var(--rr-ease);
+}
+
+.timeline-dot:hover,
+.timeline-dot.is-active {
+  transform: scale(1.5);
+}
+
+.timeline-dot.is-faded {
+  opacity: 0.3;
+}
+
+.is-pending .timeline-dot {
+  opacity: 0;
+  transform: scale(0);
+}
+
+/* Dates and duration of the hovered role */
+.timeline-tip {
+  position: absolute;
+  top: 2px;
+  padding: 2px 6px;
+  font-size: 0.6875rem;
+  white-space: nowrap;
+  color: var(--rr-text);
+  background: var(--rr-surface);
+  border: 1px solid var(--rr-rule-strong);
+  border-radius: 2px;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition:
+    opacity var(--rr-duration) var(--rr-ease),
+    transform var(--rr-duration) var(--rr-ease);
+}
+
+.timeline-tip.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
 @media (max-width: 760px) {
   .timeline-axis-row,
   .timeline-row {
@@ -294,6 +442,15 @@ const isTechMatch = (job: WorkExperience) =>
 
   .timeline-track {
     height: 28px;
+  }
+
+  /* Every other year on small screens, so labels don't run together */
+  .timeline-tick:nth-child(even) span {
+    visibility: hidden;
+  }
+
+  .timeline-tip {
+    top: -18px;
   }
 }
 </style>

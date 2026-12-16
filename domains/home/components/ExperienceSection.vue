@@ -4,6 +4,8 @@ import { mediaService } from "@/services/media.service";
 import type { WorkExperience } from "@/types/WorkExperience";
 import SectionHeader from "./SectionHeader.vue";
 import ExperienceTimeline from "./charts/ExperienceTimeline.vue";
+import StackOverTime from "./charts/StackOverTime.vue";
+import type { SiteStats } from "@/types/SiteStats";
 
 const { workExperience, status } = useWorkExperience();
 
@@ -14,6 +16,14 @@ const isLoading = computed(
 const jobs = computed(() => workExperience.value ?? []);
 const activeIndex = ref<number | null>(null);
 const { highlight, clear, isActive, isFaded } = useTechHighlight();
+
+// Same colour per technology as the other charts (order of most used)
+const { data: stats } = useFetch<SiteStats>("/api/stats", {
+  key: "site-stats",
+});
+const rankedKeys = computed(
+  () => stats.value?.usage.map((entry) => entry.key) ?? [],
+);
 
 const getLogoUrl = (job: WorkExperience) => {
   // Handle media being an array
@@ -55,7 +65,12 @@ const formatDate = (date: string | null | undefined) => {
       </div>
 
       <template v-else-if="jobs.length">
-        <ExperienceTimeline v-model:active="activeIndex" :jobs="jobs" />
+        <StackOverTime :jobs="jobs" :ranked-keys="rankedKeys" />
+        <ExperienceTimeline
+          v-model:active="activeIndex"
+          :jobs="jobs"
+          :ranked-keys="rankedKeys"
+        />
 
         <ol class="experience-list" role="list">
           <li

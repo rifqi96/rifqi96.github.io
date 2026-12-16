@@ -173,6 +173,46 @@
   border-top: 1px solid var(--rr-rule);
 }
 
+/*
+ * Section dividers draw from the left as each section scrolls into view.
+ * CSS only (scroll-driven animations); browsers without them, and visitors
+ * who prefer reduced motion, keep the plain border.
+ */
+@keyframes rr-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    /* The section is the timeline subject: a 1px line on its own would
+       enter the viewport (and finish drawing) within one pixel of scroll */
+    .rr-section {
+      border-top-color: transparent;
+      view-timeline-name: --rr-section;
+    }
+
+    .rr-section::after {
+      content: "";
+      position: absolute;
+      top: -1px;
+      left: 0;
+      right: 0;
+      height: 1px;
+      background: var(--rr-rule-strong);
+      transform-origin: left;
+      pointer-events: none;
+      animation: rr-draw-x linear both;
+      animation-timeline: --rr-section;
+      animation-range: entry 0% entry 60%;
+    }
+  }
+}
+
 .rr-tag {
   display: inline-flex;
   align-items: center;

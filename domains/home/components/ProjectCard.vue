@@ -43,6 +43,20 @@ const { active, highlight, clear, isActive, isFaded } = useTechHighlight();
 const isFadedCard = computed(() => isFaded(props.project.technologies));
 const isMatch = computed(() => active.value !== null && !isFadedCard.value);
 
+// The image shifts a little against the pointer, as if under glass
+const imageShift = ref({ x: 0, y: 0 });
+const onImageMove = (event: PointerEvent) => {
+  if (event.pointerType === "touch") return;
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  imageShift.value = {
+    x: ((event.clientX - box.left) / box.width - 0.5) * 2,
+    y: ((event.clientY - box.top) / box.height - 0.5) * 2,
+  };
+};
+const resetImageShift = () => {
+  imageShift.value = { x: 0, y: 0 };
+};
+
 const hasLink = computed(
   () => !!props.project.link && props.project.is_available,
 );
@@ -57,7 +71,15 @@ const hasLink = computed(
       { 'is-faded': isFadedCard, 'is-match': isMatch },
     ]"
   >
-    <div class="project-image">
+    <div
+      class="project-image"
+      :style="{
+        '--shift-x': imageShift.x.toFixed(3),
+        '--shift-y': imageShift.y.toFixed(3),
+      }"
+      @pointermove="onImageMove"
+      @pointerleave="resetImageShift"
+    >
       <v-img
         v-if="imageUrl"
         :src="imageUrl"
@@ -169,6 +191,16 @@ const hasLink = computed(
 
 .project-card:hover .project-img {
   transform: scale(1.02);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .project-card:hover .project-img {
+    transform: scale(1.07)
+      translate(
+        calc(var(--shift-x, 0) * -10px),
+        calc(var(--shift-y, 0) * -10px)
+      );
+  }
 }
 
 .project-image-placeholder {
