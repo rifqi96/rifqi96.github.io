@@ -1,0 +1,157 @@
+<!doctype html>
+<!--
+  Source of public/og-default.png, the default og:image (1200×630).
+  To regenerate: open this file in a browser and click "Download PNG", then
+  save it as public/og-default.png.
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>og-default</title>
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;700&family=JetBrains+Mono:wght@400;600&display=block"
+    />
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        background: #222;
+        font-family: sans-serif;
+        color: #ddd;
+      }
+      canvas {
+        display: block;
+        width: 600px;
+        height: 315px;
+      }
+      a {
+        color: #4fd1c5;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="card" width="1200" height="630"></canvas>
+    <p><a id="download" download="og-default.png" href="#">Download PNG</a></p>
+    <script>
+      const W = 1200;
+      const H = 630;
+      const BG = "#0b0d10";
+      const TEXT = "#e8eaed";
+      const MUTED = "#9aa0a6";
+      const ACCENT = "#4fd1c5";
+      const DATA = ["#4fd1c5", "#f6ad55", "#9f7aea", "#f687b3", "#63b3ed"];
+
+      async function draw() {
+        await Promise.all([
+          document.fonts.load('700 80px "Inter Tight"'),
+          document.fonts.load('400 36px "Inter Tight"'),
+          document.fonts.load('600 20px "JetBrains Mono"'),
+          document.fonts.load('400 20px "JetBrains Mono"'),
+        ]);
+
+        const ctx = document.getElementById("card").getContext("2d");
+        ctx.fillStyle = BG;
+        ctx.fillRect(0, 0, W, H);
+
+        // Accent glow, top right
+        const glow = ctx.createRadialGradient(960, 140, 0, 960, 140, 420);
+        glow.addColorStop(0, "rgba(79, 209, 197, 0.22)");
+        glow.addColorStop(1, "rgba(79, 209, 197, 0)");
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, H);
+
+        // Grid, fading out towards the edges
+        const grid = document.createElement("canvas");
+        grid.width = W;
+        grid.height = H;
+        const g = grid.getContext("2d");
+        g.strokeStyle = "rgba(232, 234, 237, 0.06)";
+        g.lineWidth = 1;
+        for (let x = 0.5; x < W; x += 60) {
+          g.beginPath();
+          g.moveTo(x, 0);
+          g.lineTo(x, H);
+          g.stroke();
+        }
+        for (let y = 0.5; y < H; y += 60) {
+          g.beginPath();
+          g.moveTo(0, y);
+          g.lineTo(W, y);
+          g.stroke();
+        }
+        g.globalCompositeOperation = "destination-in";
+        const fade = g.createRadialGradient(840, 250, 60, 840, 250, 760);
+        fade.addColorStop(0, "rgba(0,0,0,1)");
+        fade.addColorStop(1, "rgba(0,0,0,0)");
+        g.fillStyle = fade;
+        g.fillRect(0, 0, W, H);
+        ctx.drawImage(grid, 0, 0);
+
+        // Technology × project dot matrix, echoing the hero chart
+        let seed = 7;
+        const rand = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+        const rows = 8;
+        const cols = 8;
+        const gap = 48;
+        const left = 760;
+        const top = 150;
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const x = left + c * gap;
+            const y = top + r * gap;
+            const used = rand() < 0.6 - r * 0.045;
+            ctx.beginPath();
+            if (used) {
+              ctx.globalAlpha = 0.55 + rand() * 0.45;
+              ctx.fillStyle = DATA[r % DATA.length];
+              ctx.arc(x, y, 7 + rand() * 6, 0, Math.PI * 2);
+            } else {
+              ctx.globalAlpha = 0.18;
+              ctx.fillStyle = TEXT;
+              ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+            }
+            ctx.fill();
+          }
+        }
+        ctx.globalAlpha = 1;
+
+        // Text
+        ctx.textBaseline = "alphabetic";
+        ctx.fillStyle = ACCENT;
+        ctx.font = '600 20px "JetBrains Mono"';
+        ctx.letterSpacing = "3px";
+        ctx.fillText("RIFQI.DEV", 80, 112);
+        ctx.letterSpacing = "-2px";
+
+        ctx.fillStyle = TEXT;
+        ctx.font = '700 80px "Inter Tight"';
+        ctx.fillText("Rifqi", 80, 210);
+        ctx.fillText("Ruhyattamam", 80, 292);
+        ctx.letterSpacing = "0px";
+
+        ctx.globalAlpha = 0.9;
+        ctx.font = '400 36px "Inter Tight"';
+        ctx.fillText("Software Engineer", 80, 352);
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = MUTED;
+        ctx.font = '400 24px "Inter Tight"';
+        ctx.fillText("Creating elegant solutions through clean code", 80, 418);
+        ctx.fillText("and modern technologies", 80, 452);
+
+        ctx.fillStyle = ACCENT;
+        ctx.fillRect(80, 554, 48, 2);
+        ctx.fillStyle = MUTED;
+        ctx.font = '400 20px "JetBrains Mono"';
+        ctx.fillText("Portfolio · Projects · Blog", 144, 562);
+
+        const url = document.getElementById("card").toDataURL("image/png");
+        document.getElementById("download").href = url;
+        document.body.dataset.ready = "true";
+      }
+
+      draw();
+    </script>
+  </body>
+</html>

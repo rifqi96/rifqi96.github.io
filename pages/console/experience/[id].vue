@@ -6,13 +6,6 @@ import type { Media } from "@/types/Media";
 import { useSupabaseClient } from "@/composables/useSupabaseClient";
 
 // Page metadata
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 // Route
 const route = useRoute();

@@ -11,13 +11,6 @@ import {
 } from "@/domains/console/composables/useCsvImport";
 
 // Page metadata
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 useHead({
   title: "Work Experience",

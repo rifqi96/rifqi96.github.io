@@ -6,13 +6,6 @@ import type { WhitelistEntry } from "@/types/Whitelist";
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
 // Users management page
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 // SEO metadata
 useHead({

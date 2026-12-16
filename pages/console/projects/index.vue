@@ -11,14 +11,6 @@ import {
 } from "@/domains/console/composables/useCsvImport";
 import Draggable from "vuedraggable-es";
 
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
-
 useHead({
   title: "Projects Management",
   meta: [{ name: "robots", content: "noindex, nofollow" }],

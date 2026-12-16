@@ -1,10 +1,6 @@
 <script setup lang="ts">
 import ProjectsList from "@/domains/home/components/ProjectsList.vue";
 
-definePageMeta({
-  layout: "default",
-});
-
 // SEO metadata
 useHead({
   title: "Projects",

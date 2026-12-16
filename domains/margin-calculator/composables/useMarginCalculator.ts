@@ -11,12 +11,9 @@ import {
   generateBeCommand as generateBeCommandUtil,
   generateSLCommand,
 } from "@/domains/margin-calculator/utils/commandGenerators";
-import { useAuth } from "@/domains/auth/composables/useAuth";
 import { useOptions } from "@/composables/useOptions";
 
 export function useMarginCalculator() {
-  const config = useRuntimeConfig();
-
   // Import the options composable
   const { getOptionValue } = useOptions();
 
@@ -54,51 +51,22 @@ export function useMarginCalculator() {
   // Trade history state
   const trades = ref<Trade[]>([]);
 
-  // Authentication state
-  const { isAuthenticated, isWhitelisted } = useAuth();
-  const authProvider = ref<{
-    requireAuth: () => Promise<boolean>;
-  } | null>(null);
-
-  // Initialize authentication
-  const authenticate = async () => {
-    // First, try to load configuration from Supabase options
+  /**
+   * Load the default slot and API secret from the `options` table. Those rows
+   * are readable only by whitelisted users (RLS), and the page itself is
+   * behind the auth middleware with `requireWhitelist`, so the secret is
+   * never shipped to other visitors.
+   */
+  const loadDefaults = async () => {
     try {
       const [defaultSlot, defaultSecret] = await Promise.all([
         getOptionValue("MC_ALEEERT_DEFAULT_SLOT"),
         getOptionValue("MC_ALEEERT_DEFAULT_API_SECRET"),
       ]);
-
-      // Set the values from Supabase, or fall back to environment variables
-      slot.value = defaultSlot || config.public.mcAleeertDefaultSlot || "";
-      apiSecret.value =
-        defaultSecret || config.public.mcAleeertDefaultSecret || "";
+      slot.value = defaultSlot || "";
+      apiSecret.value = defaultSecret || "";
     } catch (err) {
-      console.error("Failed to load options from Supabase:", err);
-      // Fall back to environment variables
-      slot.value = config.public.mcAleeertDefaultSlot || "";
-      apiSecret.value = config.public.mcAleeertDefaultSecret || "";
-    }
-
-    // Check if user is authenticated and whitelisted
-    if (!isAuthenticated.value || !isWhitelisted.value) {
-      // Use the auth provider to show login dialog or redirect
-      if (authProvider.value) {
-        await authProvider.value.requireAuth();
-      } else {
-        // Fall back to old password authentication if auth provider is not available
-        const shouldUsePassword = config.public.mcRequiresPassword;
-
-        if (shouldUsePassword) {
-          let password = prompt(
-            "Please enter the password to access this page:",
-          );
-          while (password !== "satuduatiga") {
-            alert("Wrong password! Please try again.");
-            password = prompt("Please enter the password to access this page:");
-          }
-        }
-      }
+      console.error("Failed to load margin calculator defaults:", err);
     }
   };
 
@@ -802,10 +770,9 @@ export function useMarginCalculator() {
     isLoading,
     error,
     trades,
-    authProvider,
 
     // Methods
-    authenticate,
+    loadDefaults,
     fetchTickers,
     watchPrice,
     getMinMaxLotSize,

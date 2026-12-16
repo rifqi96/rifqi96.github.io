@@ -1,5 +1,6 @@
 import { supabaseAuth, supabaseWhitelist } from "../services/supabase.service";
 import type { AuthOptions, AuthState, LoginCredentials } from "../types";
+import { resolvePostLoginUrl } from "../utils/postLoginUrl";
 import {
   storePostLoginRedirect,
   takePostLoginRedirect,
@@ -102,9 +103,6 @@ export function useAuth() {
     return initPromise;
   };
 
-  const allowedRedirectDomains = [mainDomain, consoleDomain, authDomain];
-  const homeUrl = buildDomainUrl(mainDomain, "/");
-
   /** Absolute login URL that returns to `returnTo` after signing in. */
   const getLoginUrl = (returnTo?: string) => {
     const loginUrl = buildDomainUrl(authDomain, "/login");
@@ -182,17 +180,12 @@ export function useAuth() {
   };
 
   /** Where to send a signed-in user, honouring a validated `redirect`. */
-  const getPostLoginUrl = (requestedRedirect?: string | null) => {
-    const isAllowed = isSuperAdmin.value || authState.value.isWhitelisted;
-    if (!isAllowed) {
-      return buildDomainUrl(authDomain, "/not-authorized");
-    }
-    return resolveSafeRedirect(
+  const getPostLoginUrl = (requestedRedirect?: string | null) =>
+    resolvePostLoginUrl(
       requestedRedirect,
-      allowedRedirectDomains,
-      homeUrl,
+      isSuperAdmin.value || authState.value.isWhitelisted,
+      { mainDomain, authDomain, consoleDomain },
     );
-  };
 
   const handleAuthCallback = async () => {
     authState.value.error = null;

@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useAuth } from "../composables/useAuth";
-import LoginDialog from "./LoginDialog.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -14,8 +13,7 @@ const props = withDefaults(
   { blocking: true },
 );
 
-const showLoginDialog = ref(false);
-const { initAuth, isAuthenticated } = useAuth();
+const { initAuth } = useAuth();
 const initialized = ref(false);
 
 onMounted(async () => {
@@ -28,39 +26,10 @@ onMounted(async () => {
     initialized.value = true;
   }
 });
-
-const requireAuth = async () => {
-  // Wait for initialization
-  if (!initialized.value) {
-    await new Promise((resolve) => {
-      const checkInit = () => {
-        if (initialized.value) {
-          resolve(true);
-        } else {
-          setTimeout(checkInit, 50);
-        }
-      };
-      checkInit();
-    });
-  }
-  return isAuthenticated.value;
-};
-
-defineExpose({
-  requireAuth,
-});
 </script>
 
 <template>
   <div v-if="initialized || !props.blocking" class="auth-provider">
-    <!-- Authentication dialog -->
-    <LoginDialog
-      v-if="initialized"
-      v-model:show="showLoginDialog"
-      @login="initAuth"
-    />
-
-    <!-- Content slot for the rest of the app -->
     <slot></slot>
   </div>
 </template>

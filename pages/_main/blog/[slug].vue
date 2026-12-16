@@ -4,9 +4,6 @@ import type { BlogPost } from "@/types/BlogPost";
 import { mediaService } from "@/services/media.service";
 
 // Dynamic route for blog posts
-definePageMeta({
-  layout: "default",
-});
 
 const route = useRoute();
 const slug = route.params.slug as string;
@@ -34,7 +31,9 @@ useHead({
     { property: "og:type", content: "article" },
     {
       property: "og:image",
-      content: getImageUrl(post.value) || "/img/default-og.jpg",
+      content:
+        getImageUrl(post.value) ||
+        buildDomainUrl(useRuntimeConfig().public.mainDomain, "/og-default.png"),
     },
     { name: "twitter:card", content: "summary_large_image" },
   ],

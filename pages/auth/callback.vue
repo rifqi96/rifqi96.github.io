@@ -2,9 +2,6 @@
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
 // Auth callback page - handles OAuth redirects
-definePageMeta({
-  layout: "default",
-});
 
 // SEO metadata
 useHead({

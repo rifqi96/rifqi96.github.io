@@ -2,9 +2,6 @@
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
 // Auth login page
-definePageMeta({
-  layout: "default",
-});
 
 // SEO metadata
 useHead({

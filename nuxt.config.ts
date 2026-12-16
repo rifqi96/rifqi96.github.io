@@ -1,7 +1,6 @@
 // https://nuxt.com/docs/api/configuration/nuxt-config
 import path from "path";
 import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
-import { parseBoolean } from "./utils/input.util";
 
 export default defineNuxtConfig({
   // Enable SSR for better SEO
@@ -16,13 +15,6 @@ export default defineNuxtConfig({
       // Supabase configuration
       supabaseUrl: process.env.NUXT_PUBLIC_SUPABASE_URL,
       supabaseKey: process.env.NUXT_PUBLIC_SUPABASE_KEY,
-      // Legacy margin calculator config (will be replaced by options from Supabase)
-      mcRequiresPassword: parseBoolean(
-        process.env.NUXT_PUBLIC_MC_SHOULD_USE_PASSWORD,
-      ),
-      mcAleeertDefaultSlot: process.env.NUXT_PUBLIC_MC_ALEEERT_DEFAULT_SLOT,
-      mcAleeertDefaultSecret:
-        process.env.NUXT_PUBLIC_MC_ALEEERT_DEFAULT_API_SECRET,
       // Domain configuration
       mainDomain: process.env.NUXT_PUBLIC_MAIN_DOMAIN || "rifqi.dev",
       authDomain: process.env.NUXT_PUBLIC_AUTH_DOMAIN || "auth.rifqi.dev",
@@ -69,9 +61,6 @@ export default defineNuxtConfig({
         config.plugins.push(vuetify({ autoImport: true }));
       });
     },
-
-    // Content modules (for CMS functionality)
-    "@nuxt/content",
   ],
 
   vite: {
@@ -155,51 +144,30 @@ export default defineNuxtConfig({
     },
   },
 
-  // Configure content module
-  content: {
-    // Content module configuration (for blog/CMS features)
-    documentDriven: true,
-    highlight: {
-      theme: "github-dark",
-    },
-  },
-
   // Configure image module
   image: {
     // Image optimization configuration
     provider: "ipx",
   },
 
-  // Configure sitemap
+  // Sitemap of the main site. Routes come from router/**, not pages/, so
+  // the module's page scan would list internal paths (/_main/…, /console,
+  // /auth/…): it is switched off and the public pages are listed here, plus
+  // published blog posts from Supabase (server/api/__sitemap__/urls.ts).
   sitemap: {
-    // Sitemap configuration
-    urls: async () => {
-      const baseURL =
-        process.env.NUXT_PUBLIC_SITE_URL || "http://localhost:3000";
-      // Default URLs
-      const urls = ["/", "/projects", "/blog"].map((url) => `${baseURL}${url}`);
-      return urls;
-    },
-    // Enable sitemap.xml generation
-    enabled: true,
+    excludeAppSources: true,
+    urls: ["/", "/projects", "/blog"],
+    sources: ["/api/__sitemap__/urls"],
   },
 
-  // Configure robots.txt
+  // robots.txt for the main site. The auth and console hosts get
+  // `Disallow: /` and a noindex header (server/plugins/robots-hosts.ts).
   robots: {
     groups: [
       {
         userAgent: "*",
         allow: ["/"],
-      },
-      // Auth domain should never be indexed
-      {
-        userAgent: "*",
-        disallow: ["/auth/**"],
-      },
-      // Console domain should never be indexed
-      {
-        userAgent: "*",
-        disallow: ["/console/**"],
+        disallow: ["/margin-calculator", "/logout"],
       },
     ],
   },

@@ -9,7 +9,7 @@ remaining phases are designed so each one can ship on its own.
 | 1 | Design system + landing page redesign (visual only, copy unchanged) | — | ✅ done (see "Phase 1 — as built") |
 | 2 | Project detail pages + gallery (optional per project) | — | M |
 | 3 | AI-assisted project writing (OpenRouter + ChatGPT plan OAuth), keys in settings DB | Phase 2 schema | M |
-| 4 | Clean-up backlog (robots, sitemap, fonts/icons, dead code, CI) | — | S |
+| 4 | Clean-up backlog (robots, sitemap, fonts/icons, dead code, CI) | — | ✅ done (see "Phase 4 — as built") |
 
 Phases 1 and 2 are independent and can run in parallel; phase 3 needs phase
 2's `content` field.
@@ -503,6 +503,37 @@ OpenRouter depending on the model chosen, and $0 extra on the ChatGPT plan
 - Add `.nvmrc` (24) and Vitest with tests for `utils/domain.util.ts` and
   `useAuth` redirect rules.
 - Serve a default `og:image`.
+
+### Phase 4 — as built (2026-12-17)
+
+- **robots / noindex:** main host allows `/` except `/margin-calculator`
+  and `/logout`. auth.* and console.* serve `Disallow: /` and an
+  `X-Robots-Tag: noindex, nofollow` header (`server/plugins/robots-hosts.ts`).
+- **Sitemap:** the module's page scan listed internal paths (`/_main/…`,
+  `/console`, `/auth/login`) on the live site; it is off
+  (`excludeAppSources`). Static pages are listed in `nuxt.config.ts`, blog
+  posts come from Supabase (`server/api/__sitemap__/urls.ts`).
+- **Fonts:** already self-hosted in Phase 1. **Icons:** `@mdi/font` replaced
+  by inline SVG paths from `@mdi/js`; `config/mdiIcons.ts` lists the icons in
+  use (add a line when using a new one; dev logs a warning for unknown names).
+- **Removed:** `@nuxt/content`, `@nuxtjs/mdc`, `gray-matter`, `content/`, the
+  one-off `scripts/migrate-blog-posts.ts`, every `definePageMeta` block (routes
+  come from `router/**`), `LoginDialog`, `.github/workflows/deploy.yml`.
+- **Margin calculator:** the slot and API secret come only from the
+  `options` table (rows with `access_level = 'whitelisted'`), no longer from
+  `NUXT_PUBLIC_MC_*` env vars, so they are no longer shipped to every visitor.
+  The `prompt()` password fallback is gone; the route's auth middleware
+  already requires a whitelisted user. **Still to do (you):** rotate the
+  Aleeert API secret (the old one was public), store the new one in
+  `options`, and delete the `NUXT_PUBLIC_MC_*` variables in Vercel.
+- **Tooling:** `.nvmrc` (24); Vitest 3 (`yarn test`) with tests for
+  `utils/domain.util.ts`, the post-login redirect rule
+  (`domains/auth/utils/postLoginUrl.ts`, extracted from `useAuth`) and the
+  server-side session cookie reader. Vitest 3, not 5: 5 needs Vite ≥ 6.4 and
+  Nuxt 3.15 ships 6.2.
+- **og:image:** `public/og-default.png` (1200×630), drawn by
+  `scripts/og/og-default.html`; set site-wide in `layouts/default.vue`, blog
+  posts with an image still use their own.
 
 ## Verification checklist per phase
 

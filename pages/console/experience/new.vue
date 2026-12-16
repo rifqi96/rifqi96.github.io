@@ -7,13 +7,6 @@ import { useRouter } from "vue-router";
 import CrossDomainButton from "@/components/CrossDomainButton.vue";
 
 // Page metadata
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 // Route
 const router = useRouter();

@@ -8,9 +8,6 @@ import ExperienceSection from "@domains/home/components/ExperienceSection.vue";
 import ContactSection from "@domains/home/components/ContactSection.vue";
 
 // Home page (Landing page)
-definePageMeta({
-  layout: "default",
-});
 
 // SEO metadata
 useHead({

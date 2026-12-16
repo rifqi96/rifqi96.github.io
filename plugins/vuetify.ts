@@ -1,10 +1,55 @@
-// import this after install `@mdi/font` package
-import "@mdi/font/css/materialdesignicons.css";
-
+import { defineComponent, h, mergeProps } from "vue";
+import type { PropType } from "vue";
 import "vuetify/styles";
 import { createVuetify } from "vuetify";
+import type { IconSet } from "vuetify";
+import { aliases } from "vuetify/iconsets/mdi-svg";
+import { mdiIcons } from "@/config/mdiIcons";
+
+/**
+ * Icons are inline SVG paths from @mdi/js (only the ones listed in
+ * config/mdiIcons.ts end up in the bundle) instead of the ~400 KB
+ * @mdi/font webfont + CSS. Templates keep writing "mdi-account".
+ */
+const MdiSvgIcon = defineComponent({
+  name: "MdiSvgIcon",
+  inheritAttrs: false,
+  props: {
+    icon: { type: [String, Array, Object] as PropType<unknown> },
+    tag: { type: String, default: "i" },
+  },
+  setup(props, { attrs }) {
+    return () => {
+      const name = typeof props.icon === "string" ? props.icon : "";
+      const path = mdiIcons[name];
+      if (!path && import.meta.dev) {
+        console.warn(`[icons] "${name}" is not in config/mdiIcons.ts`);
+      }
+      return h(props.tag, mergeProps(attrs, { style: null }), [
+        h(
+          "svg",
+          {
+            class: "v-icon__svg",
+            xmlns: "http://www.w3.org/2000/svg",
+            viewBox: "0 0 24 24",
+            role: "img",
+            "aria-hidden": "true",
+          },
+          path ? [h("path", { d: path })] : [],
+        ),
+      ]);
+    };
+  },
+});
+
+const mdi: IconSet = { component: MdiSvgIcon as IconSet["component"] };
 
 export const vuetify = createVuetify({
+  icons: {
+    defaultSet: "mdi",
+    aliases,
+    sets: { mdi },
+  },
   theme: {
     defaultTheme: "light",
     themes: {

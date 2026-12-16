@@ -5,13 +5,6 @@ import type { Trade } from "@/domains/margin-calculator/types";
 const showError = ref(false);
 const errorMessage = ref("");
 const showCopySuccess = ref(false);
-const authProvider = ref<{
-  requireAuth: () => Promise<boolean>;
-} | null>(null);
-
-defineExpose({
-  authProvider,
-});
 
 const {
   // State
@@ -38,7 +31,7 @@ const {
   trades,
 
   // Methods
-  authenticate,
+  loadDefaults,
   fetchTickers,
   watchPrice,
   calculate,
@@ -135,7 +128,7 @@ const copyBeTradeText = () => {
 };
 
 onMounted(() => {
-  authenticate();
+  loadDefaults();
   loadTradeHistory();
 });
 </script>

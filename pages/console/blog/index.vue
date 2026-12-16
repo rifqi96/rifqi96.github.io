@@ -5,14 +5,6 @@ import type { BlogPost } from "@/types/BlogPost";
 import { mediaService } from "@/domains/console/services/media.service";
 import Draggable from "vuedraggable-es";
 
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
-
 useHead({
   title: "Blog Management",
   meta: [{ name: "robots", content: "noindex, nofollow" }],

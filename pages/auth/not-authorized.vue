@@ -3,9 +3,6 @@ const config = useRuntimeConfig();
 const homeUrl = buildDomainUrl(config.public.mainDomain, "/");
 
 // Not authorized page
-definePageMeta({
-  layout: "default",
-});
 
 // SEO metadata
 useHead({

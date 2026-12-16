@@ -4,13 +4,6 @@ import type { AppOption } from "@/types/Option";
 import { OptionAccessLevel } from "@/types/Option";
 
 // Settings page
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 // SEO metadata
 useHead({

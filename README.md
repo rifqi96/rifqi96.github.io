@@ -29,7 +29,7 @@ This project is built using a modern frontend stack with Nuxt 3 as the foundatio
 - **UI Framework**: Vuetify 3 for component styling
 - **State Management**: Vue 3 Composition API with reactive state
 - **Routing**: Built-in Nuxt file-based routing
-- **Content Management**: Nuxt Content module for blog articles
+- **Content Management**: Supabase (blog posts, projects, work experience) edited in the console
 - **Build Tool**: Vite for fast development and optimized builds
 - **SEO**: Built-in meta-tag management and content visibility
 - **Analytics**: Vercel Analytics for performance and usage tracking
@@ -41,7 +41,6 @@ rifqi96.github.io/
 ├── app 
 ├── assets/              # Static assets like CSS
 ├── composables/         # Shared reusable logic hooks
-├── content/             # CMS content (blog posts, metadata)
 ├── domains/             # Feature domains (home, margin-calculator, etc.)
 │   ├── home/            # Home page specific components and logic
 │   └── margin-calculator/  # Margin calculator utility components and logic
@@ -60,8 +59,12 @@ rifqi96.github.io/
 │   ├── _main            # Main domain router
 │   └── auth             # Auth domain router
 │   └── console          # Console domain router
+├── scripts/             # Local seed and the og:image source (scripts/og)
 ├── server/
-│   └── middleware/      # Middleware for server-side logic 
+│   ├── api/             # Stats for the home page, sitemap entries
+│   ├── middleware/      # Subdomain detection
+│   └── plugins/         # robots.txt / noindex for auth and console hosts
+├── tests/unit/          # Vitest (`yarn test`)
 └── utils/               # Utility functions
 ```
 

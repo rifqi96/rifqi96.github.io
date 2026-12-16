@@ -1,4 +1,3 @@
-import { createClient } from "@supabase/supabase-js";
 import type {
   SiteStats,
   SiteStatsRole,
@@ -32,14 +31,7 @@ const MAX_USAGE = 12;
  */
 export default defineCachedEventHandler(
   async (): Promise<SiteStats> => {
-    const { supabaseUrl, supabaseKey } = useRuntimeConfig().public;
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: {
-        persistSession: false,
-        autoRefreshToken: false,
-        detectSessionInUrl: false,
-      },
-    });
+    const supabase = usePublicSupabase();
 
     const [projectsResult, rolesResult] = await Promise.all([
       supabase

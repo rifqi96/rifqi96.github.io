@@ -6,13 +6,6 @@ import { experienceService } from "@/domains/console/services/workExperience.ser
 import { whitelistService } from "@/domains/console/services/whitelist.service";
 
 // Dashboard page
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 // SEO metadata
 useHead({

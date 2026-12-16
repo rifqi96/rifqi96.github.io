@@ -4,9 +4,6 @@ import type { BlogPost } from "@/types/BlogPost";
 import { mediaService } from "@/services/media.service";
 
 // Blog listing page
-definePageMeta({
-  layout: "default",
-});
 
 // SEO metadata
 useHead({

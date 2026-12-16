@@ -21,6 +21,23 @@ useHead({
   htmlAttrs: { "data-site-theme": mode },
 });
 
+// Social preview for every public page; pages with their own image (blog
+// posts) override og:image.
+const defaultOgImage = buildDomainUrl(
+  config.public.mainDomain,
+  "/og-default.png",
+);
+useSeoMeta({
+  ogSiteName: "Rifqi Ruhyattamam",
+  ogType: "website",
+  ogImage: defaultOgImage,
+  ogImageWidth: 1200,
+  ogImageHeight: 630,
+  ogImageAlt: "Rifqi Ruhyattamam, Software Engineer",
+  twitterCard: "summary_large_image",
+  twitterImage: defaultOgImage,
+});
+
 // The home hero is dark-on-dark already: keep the bar transparent over it
 const transparentNavbar = computed<boolean>(() => {
   return route.path === "/" && !isScrolled.value;

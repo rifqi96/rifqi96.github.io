@@ -6,13 +6,6 @@ import { mediaService } from "@/domains/console/services/media.service";
 import type { Media } from "@/types/Media";
 
 // Page metadata
-definePageMeta({
-  layout: "console",
-  middleware: ["auth"],
-  meta: {
-    requireRole: "superadmin",
-  },
-});
 
 useHead({
   title: "Add Project",
