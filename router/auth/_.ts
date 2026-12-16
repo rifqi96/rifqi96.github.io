@@ -7,7 +7,8 @@ const routes: RouteRecordRaw[] = [
     component: () => import("~/pages/auth/login.vue"),
     meta: {
       title: "Login",
-      middleware: [],
+      // Signed-in visitors are redirected on the server (no form flash)
+      middleware: ["guest"],
     },
     alias: "/login", // Add this alias for better compatibility
   },

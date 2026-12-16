@@ -1,9 +1,10 @@
 import { supabaseAuth, supabaseWhitelist } from "../services/supabase.service";
 import type { AuthOptions, AuthState, LoginCredentials } from "../types";
+import {
+  storePostLoginRedirect,
+  takePostLoginRedirect,
+} from "../utils/postLoginRedirect";
 import { UserRole } from "@/types/User";
-
-/** sessionStorage key (auth origin) holding the post-login destination. */
-const REDIRECT_STORAGE_KEY = "auth_redirect";
 
 /**
  * Pending/finished session resolution for this page load (browser only).
@@ -119,13 +120,9 @@ export function useAuth() {
     authState.value.error = null;
 
     try {
-      // The login and callback pages share an origin (auth.*), so the
-      // destination survives the OAuth round trip in sessionStorage.
-      if (options.redirectTo) {
-        sessionStorage.setItem(REDIRECT_STORAGE_KEY, options.redirectTo);
-      } else {
-        sessionStorage.removeItem(REDIRECT_STORAGE_KEY);
-      }
+      // The destination survives the OAuth round trip in a parent-domain
+      // cookie, readable wherever Supabase sends the user back to.
+      storePostLoginRedirect(options.redirectTo);
 
       const { data, error } = await supabaseAuth.signInWithGoogle(options);
       if (error) throw error;
@@ -214,10 +211,7 @@ export function useAuth() {
         );
       }
 
-      const requestedRedirect = sessionStorage.getItem(REDIRECT_STORAGE_KEY);
-      sessionStorage.removeItem(REDIRECT_STORAGE_KEY);
-
-      window.location.replace(getPostLoginUrl(requestedRedirect));
+      window.location.replace(getPostLoginUrl(takePostLoginRedirect()));
     } catch (error) {
       console.error("Auth callback error:", error);
       authState.value.error =

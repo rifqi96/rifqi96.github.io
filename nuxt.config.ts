@@ -46,7 +46,10 @@ export default defineNuxtConfig({
   },
 
   build: {
-    transpile: ["vuetify"],
+    // vuedraggable-es (+ its sortablejs) is bundled into the server build:
+    // left as an external import, Vercel's bundle didn't include the package
+    // and the console pages using it failed with a 500.
+    transpile: ["vuetify", "vuedraggable-es", "sortablejs"],
   },
 
   // Configure modules

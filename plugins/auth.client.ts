@@ -1,4 +1,8 @@
 import { useAuth } from "@/domains/auth/composables/useAuth";
+import {
+  hasPostLoginRedirect,
+  takePostLoginRedirect,
+} from "@/domains/auth/utils/postLoginRedirect";
 
 /**
  * Remove the storage used by the old auth implementation (a JSON `sb-auth`
@@ -21,6 +25,7 @@ const clearLegacyAuthStorage = (cookieDomain?: string) => {
     );
     staleKeys.forEach((key) => window.localStorage.removeItem(key));
     window.sessionStorage.removeItem("auth_redirect_count");
+    window.sessionStorage.removeItem("auth_redirect");
   } catch {
     // Storage can be unavailable (privacy mode); nothing to clean then.
   }
@@ -32,8 +37,23 @@ export default defineNuxtPlugin(() => {
     resolveCookieDomain(config.public.cookieDomain, window.location.hostname),
   );
 
-  const { initAuth, initialized, isAuthenticated } = useAuth();
+  const { getPostLoginUrl, initAuth, initialized, isAuthenticated } = useAuth();
   const supabase = useSupabaseClient();
+
+  // Google sign-in normally returns to auth.*/callback, which sends the user
+  // on. If Supabase rejects that callback URL it falls back to the Site URL
+  // (the main domain) with the `?code=`: the client signs in from it here,
+  // so finish the job and send the user where they were going.
+  const isAuthCallback = window.location.pathname.endsWith("/callback");
+  const hasOAuthCode = new URLSearchParams(window.location.search).has("code");
+  if (!isAuthCallback && hasOAuthCode && hasPostLoginRedirect()) {
+    initAuth({ force: true }).then(() => {
+      const target = takePostLoginRedirect();
+      if (isAuthenticated.value) {
+        window.location.replace(getPostLoginUrl(target));
+      }
+    });
+  }
 
   // Keep the shared auth state in step with sign-in/out in other tabs or
   // after token refresh failures. Supabase calls inside this callback must be
