@@ -6,7 +6,7 @@ Review rifqi.dev (main / auth / console subdomains), fix the console login bug,
 apply safe quick wins, and write implementation plans for the larger asks:
 
 1. Console login bug (intermittent redirect back to login)
-2. Sleeker landing page — "data-viz coder" aesthetic
+2. Sleeker landing page with a data-viz-inspired look (visual only; existing copy unchanged)
 3. Projects refactor — optional dedicated project page (blog-like + gallery)
 4. AI-assisted project writing in the CMS (Q&A → draft, partial/full edits,
    target = description or detailed content)

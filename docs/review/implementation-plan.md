@@ -6,7 +6,7 @@ remaining phases are designed so each one can ship on its own.
 | Phase | What | Depends on | Size |
 | --- | --- | --- | --- |
 | 0 | Auth rewrite, security fixes, quick wins | — | ✅ done |
-| 1 | Design system + landing page redesign ("data-viz coder") | — | L |
+| 1 | Design system + landing page redesign (visual only, copy unchanged) | — | L |
 | 2 | Project detail pages + gallery (optional per project) | — | M |
 | 3 | AI-assisted project writing (OpenRouter + ChatGPT plan OAuth), keys in settings DB | Phase 2 schema | M |
 | 4 | Clean-up backlog (robots, sitemap, fonts/icons, dead code, CI) | — | S |
@@ -28,20 +28,26 @@ Deleted: `plugins/auth.ts`, `pages/_main/sync-session.vue`,
 
 ---
 
-## Phase 1 — Landing page redesign: "data-viz coder"
+## Phase 1 — Landing page redesign (look and feel only)
+
+**Scope: visual design only. All existing wording stays as it is** (hero
+line, section titles, about text, stats labels, footer, CTAs). The data-viz
+influence is purely aesthetic; the site's positioning and copy don't change.
+Any copy edits stay your call, separate from this phase.
 
 ### Direction
 
-Dark-first, editorial, precise. Think observability dashboards and
-Observable / Pudding-style essays rather than a template portfolio: a near-black
-canvas, one accent colour, monospace for numbers and labels, generous
-whitespace, thin 1px rules and grids, and **real data drawn live** as the hero.
+Dark-first, editorial, precise, with the visual language of observability
+dashboards and Observable / Pudding-style essays rather than a template
+portfolio: a near-black canvas, one accent colour, monospace for numbers and
+labels, generous whitespace, thin 1px rules and grids, and chart-like
+graphics as decoration.
 
 | Token | Value (proposal) |
 | --- | --- |
 | Background / surface / raised | `#0B0D10` / `#111418` / `#171B21` |
 | Text / muted / faint | `#E8EAED` / `#9AA0A6` / `#5F6368` |
-| Accent (one) | `#4FD1C5` (teal) — links, focus, the "live" series |
+| Accent (one) | `#4FD1C5` (teal): links, focus, highlighted series |
 | Data palette (charts only) | 5 hues validated for contrast on dark: teal, amber `#F6AD55`, violet `#9F7AEA`, rose `#F687B3`, sky `#63B3ED` |
 | Type | Display/body: **Inter Tight** (or Geist); numbers/labels/code: **JetBrains Mono** (or Geist Mono); tabular numerals everywhere |
 | Grid | 12-col, 72px max gutter, 8px spacing scale; hairline `rgba(255,255,255,.08)` rules |
@@ -50,28 +56,23 @@ whitespace, thin 1px rules and grids, and **real data drawn live** as the hero.
 A light theme stays available (same tokens inverted) via the existing Vuetify
 theme, with a working toggle.
 
-### Page structure
+### Page structure (same sections and text, new presentation)
 
-1. **Hero — live chart as the headline.** Left: name, one-line positioning
-   ("I turn messy data into interfaces people trust" — your wording), two CTAs
-   (Projects, Contact). Right/background: an animated, real chart rendered in
-   SVG/Canvas — e.g. your GitHub contribution history as a streamgraph, or
-   project count by technology over time, from data you already have in
-   Supabase. Small mono caption under it: "Data: GitHub API · updated daily".
-   This single element says "data-viz" better than any copy.
-2. **Metrics strip** (replaces Stats): 3–4 *true* numbers in mono with tiny
-   sparklines (years shipping, projects shipped, technologies used, maybe
-   commits this year). Derived from data, never hard-coded.
-3. **Selected work**: 3–4 featured projects as large horizontal cards: cover
-   image or a chart thumbnail, title, one-sentence outcome, tech tags in mono.
-   Click → project page (phase 2) or external link.
-4. **Capabilities**: replace the skills cloud with a small matrix/heatmap
-   (skill × years or skill × project count) — data-viz again doubling as
-   content.
-5. **Experience**: a horizontal timeline (Gantt-like bars per role) instead of
-   stacked cards.
-6. **Writing**: latest 3 blog posts.
-7. **Contact**: one line + email + socials. Footer: minimal, mono.
+1. **Hero:** same logo, description line and two buttons, restyled on the
+   new grid. Behind or beside it, an animated chart drawn from real data
+   (e.g. GitHub contributions as a streamgraph, or projects by technology over
+   time from Supabase) as a visual element, with no extra headline copy.
+2. **Stats:** same labels and values, set in mono with small sparklines
+   where there's data behind the number.
+3. **Featured projects:** same content, as large horizontal cards (cover
+   image, title, description, tech tags in mono). The call to action is always
+   visible, not hover-only. Cards link to the project page once Phase 2 ships.
+4. **About:** same text, editorial layout (narrow measure, larger leading).
+5. **Skills:** same skills, shown as a compact matrix/heatmap instead of a
+   chip cloud.
+6. **Experience:** same entries, shown as a horizontal timeline (Gantt-like
+   bars per role) instead of stacked cards.
+7. **Contact and footer:** same text and links, minimal mono styling.
 
 ### Implementation steps
 
@@ -91,17 +92,20 @@ theme, with a working toggle.
    being up: fall back to Supabase-only data.
 5. Rebuild `domains/home/components/*` section by section behind the same
    `pages/_main/index.vue`; ship when all sections are done (or behind a
-   `?v=2` preview query while in progress).
+   `?v=2` preview query while in progress). Text is moved, not rewritten.
 6. Lighthouse budget: LCP < 2.0 s on mobile, CLS < 0.05, JS for the home page
    < 150 KB gz (D3 modules are ~30 KB).
 
 ### Open questions for you
 
-- Positioning line and which 3–4 projects to feature.
+- Which 3–4 projects to feature (if different from the current featured ones).
 - Hero dataset: GitHub contributions (needs a GitHub token on the server) or
   something from your own work you'd like to showcase?
 - Keep Vuetify for the public site, or only for the console? (Recommendation:
   keep it for now; the redesign mostly replaces styling, not components.)
+- Optional, separate from this phase: the Stats section's "100% Client
+  Satisfaction" and hard-coded "35+" (see findings §4). The redesign keeps
+  them unless you decide otherwise.
 
 ---
 

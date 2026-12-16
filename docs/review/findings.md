@@ -132,14 +132,16 @@ tried to copy sessions between them. Each of these breaks the flow on its own:
 | B6 | `definePageMeta({ middleware, meta })` in console pages has no effect: routes are defined in `router/**` and passed through `app/router.options.ts`. | 💡 remove the dead `definePageMeta` blocks or move to file-based routing later |
 | B7 | `LoginDialog` in `AuthProvider` can never open (`showLoginDialog` is never set to `true`). | 💡 delete it, or wire it to the margin calculator's "requireAuth" |
 
-## 4. Landing page / design — 📋 see plan §2
+## 4. Landing page / design — 📋 see plan Phase 1
 
-- The hero is a grey gradient + logo + "Creating elegant solutions through
-  clean code…" — generic, and it says nothing about data or visualisation.
-- Stats section: "100% Client Satisfaction" and a hard-coded "35+ projects"
-  read as filler and undermine credibility. Use real, sourced numbers (count
-  published projects, years since first role from `work_experiences`) or
-  remove.
+Scope note: the redesign is visual only; all wording stays as it is.
+
+- The hero is a grey gradient with the logo centred: visually generic, with
+  no grid, type scale or graphic element to give it character.
+- Optional (copy, your call): the Stats section's "100% Client Satisfaction"
+  and hard-coded "35+ projects" could be backed by real data (count of
+  published projects, years since first role from `work_experiences`). The
+  redesign leaves them unchanged.
 - Poppins everywhere, Vuetify defaults (`v-btn` shapes, chips), and a global
   `button { background-color: #1a1a1a }` rule from the Vite template fight
   each other. There's no type scale or spacing system.
@@ -147,10 +149,8 @@ tried to copy sessions between them. Each of these breaks the flow on its own:
   and several components hard-code `background: white`.
 - Projects grid: image-on-hover overlay hides the CTA on touch devices; no
   project detail page (that's ask #3).
-- Footer still says "Software Engineer focused on building elegant, performant
-  applications" — doesn't match the positioning you want.
 
-## 5. Projects & CMS — 📋 see plan §3–4
+## 5. Projects & CMS — 📋 see plan Phases 2–3
 
 - `projects` has one `description` text field and a single image. No slug, no
   long-form content, no gallery.
