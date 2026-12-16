@@ -5,7 +5,7 @@ import { skills } from "@/domains/home/data/skills";
 </script>
 
 <template>
-  <section class="rr-section skills-section">
+  <section class="rr-section skills-section" data-spotlight="dots">
     <div class="rr-container">
       <SectionHeader
         index="03"

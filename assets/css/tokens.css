@@ -185,6 +185,100 @@
   white-space: nowrap;
 }
 
+.rr-tag {
+  transition:
+    color var(--rr-duration) var(--rr-ease),
+    border-color var(--rr-duration) var(--rr-ease),
+    background-color var(--rr-duration) var(--rr-ease);
+}
+
+.rr-tag.is-active {
+  color: var(--rr-accent);
+  border-color: var(--rr-accent);
+  background: var(--rr-accent-soft);
+}
+
+/*
+ * Cursor spotlight (see composables/useSpotlight.ts). A section opts in with
+ * data-spotlight="grid|dots|glow|scan"; its pattern shows around the pointer,
+ * between the section's background and its content.
+ */
+[data-spotlight] {
+  position: relative;
+  isolation: isolate;
+}
+
+[data-spotlight]::before {
+  --spot-mask: radial-gradient(
+    circle var(--spot-radius, 240px) at var(--spot-x, -999px)
+      var(--spot-y, -999px),
+    #000 0%,
+    transparent 100%
+  );
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0;
+  background-repeat: repeat;
+  mask-image: var(--spot-mask);
+  -webkit-mask-image: var(--spot-mask);
+  transition: opacity 400ms var(--rr-ease);
+}
+
+[data-spotlight].is-spot::before {
+  opacity: 1;
+}
+
+/* Hairline grid, like the hero and contact backgrounds */
+[data-spotlight="grid"]::before {
+  background-image: linear-gradient(
+      to right,
+      color-mix(in srgb, var(--rr-accent) 45%, transparent) 1px,
+      transparent 1px
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--rr-accent) 45%, transparent) 1px,
+      transparent 1px
+    );
+  background-size: 72px 72px;
+  background-position: center center;
+}
+
+/* Dot matrix, like the technology chart */
+[data-spotlight="dots"]::before {
+  --spot-radius: 220px;
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--rr-accent) 60%, transparent) 1.2px,
+    transparent 1.8px
+  );
+  background-size: 18px 18px;
+}
+
+/* Soft wash of light, for plain surfaces */
+[data-spotlight="glow"]::before {
+  --spot-radius: 320px;
+  background-image: radial-gradient(
+    circle,
+    var(--rr-accent-soft) 0%,
+    var(--rr-accent-soft) 100%
+  );
+}
+
+/* Horizontal scan lines, like the experience timeline rows */
+[data-spotlight="scan"]::before {
+  --spot-radius: 260px;
+  background-image: linear-gradient(
+    to bottom,
+    color-mix(in srgb, var(--rr-accent) 35%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 100% 10px;
+}
+
 .rr-visually-hidden {
   position: absolute !important;
   width: 1px;

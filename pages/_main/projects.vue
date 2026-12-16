@@ -19,7 +19,7 @@ useHead({
 </script>
 
 <template>
-  <div class="projects-page">
+  <div class="projects-page" data-spotlight="dots">
     <div class="rr-container">
       <header class="projects-header">
         <h1 class="projects-title">Projects</h1>

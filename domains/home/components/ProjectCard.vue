@@ -37,13 +37,26 @@ const label = computed(() =>
   props.index === undefined ? "" : String(props.index + 1).padStart(2, "0"),
 );
 
+// Shared technology highlight: hovering a tag highlights every card, chart
+// row and role that uses the same technology
+const { active, highlight, clear, isActive, isFaded } = useTechHighlight();
+const isFadedCard = computed(() => isFaded(props.project.technologies));
+const isMatch = computed(() => active.value !== null && !isFadedCard.value);
+
 const hasLink = computed(
   () => !!props.project.link && props.project.is_available,
 );
 </script>
 
 <template>
-  <article class="project-card" :class="`project-card--${layout}`">
+  <article
+    :id="`project-${project.id}`"
+    class="project-card"
+    :class="[
+      `project-card--${layout}`,
+      { 'is-faded': isFadedCard, 'is-match': isMatch },
+    ]"
+  >
     <div class="project-image">
       <v-img
         v-if="imageUrl"
@@ -65,7 +78,14 @@ const hasLink = computed(
       <p class="project-description">{{ project.description }}</p>
 
       <ul v-if="technologies.length" class="project-tags" role="list">
-        <li v-for="tech in technologies" :key="tech" class="rr-tag rr-mono">
+        <li
+          v-for="tech in technologies"
+          :key="tech"
+          class="rr-tag rr-mono"
+          :class="{ 'is-active': isActive(tech) }"
+          @mouseenter="highlight(tech)"
+          @mouseleave="clear()"
+        >
           {{ tech }}
         </li>
       </ul>
@@ -115,7 +135,18 @@ const hasLink = computed(
   border-radius: var(--rr-radius);
   background: var(--rr-surface);
   overflow: hidden;
-  transition: border-color var(--rr-duration) var(--rr-ease);
+  scroll-margin-top: 96px;
+  transition:
+    border-color var(--rr-duration) var(--rr-ease),
+    opacity 300ms var(--rr-ease);
+}
+
+.project-card.is-faded {
+  opacity: 0.35;
+}
+
+.project-card.is-match {
+  border-color: var(--rr-accent);
 }
 
 .project-card:hover {

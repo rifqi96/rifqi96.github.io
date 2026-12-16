@@ -22,6 +22,7 @@ const rootRef = ref<HTMLElement | null>(null);
 const { pending } = useRevealOnScroll(rootRef);
 
 const now = new Date();
+const { active: activeTech, isFaded } = useTechHighlight();
 
 const spans = computed(() =>
   props.jobs.map((job) => {
@@ -72,6 +73,10 @@ const formatMonth = (date: Date) =>
   date.toLocaleDateString("en-US", { month: "short", year: "numeric" });
 
 const setActive = (value: number | null) => emit("update:active", value);
+
+/** The role uses the technology highlighted elsewhere on the page */
+const isTechMatch = (job: WorkExperience) =>
+  activeTech.value !== null && !isFaded(job.technologies);
 </script>
 
 <template>
@@ -102,8 +107,10 @@ const setActive = (value: number | null) => emit("update:active", value);
         :key="bar.job.id ?? index"
         class="timeline-row"
         :class="{
-          'is-active': active === index,
-          'is-dimmed': active !== null && active !== index,
+          'is-active': active === index || isTechMatch(bar.job),
+          'is-dimmed':
+            (active !== null && active !== index) ||
+            isFaded(bar.job.technologies),
         }"
         @mouseenter="setActive(index)"
       >

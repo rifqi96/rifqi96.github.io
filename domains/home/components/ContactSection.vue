@@ -3,7 +3,7 @@
 </script>
 
 <template>
-  <section class="rr-section contact-section">
+  <section class="rr-section contact-section" data-spotlight="grid">
     <div class="contact-grid-bg" aria-hidden="true"></div>
     <div class="rr-container contact-inner">
       <h2 class="contact-title">Ready to bring your ideas to life?</h2>
@@ -40,6 +40,8 @@
     ),
     linear-gradient(to bottom, var(--rr-grid) 1px, transparent 1px);
   background-size: 72px 72px;
+  /* Vuetify's reset sets no-repeat on every element */
+  background-repeat: repeat;
   mask-image: linear-gradient(to bottom, transparent, #000 40%, transparent);
   -webkit-mask-image: linear-gradient(
     to bottom,

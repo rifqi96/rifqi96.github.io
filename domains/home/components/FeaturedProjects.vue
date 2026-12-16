@@ -10,7 +10,7 @@ const isLoading = computed(
 </script>
 
 <template>
-  <section class="rr-section projects-section">
+  <section class="rr-section projects-section" data-spotlight="dots">
     <div class="rr-container">
       <SectionHeader
         index="01"

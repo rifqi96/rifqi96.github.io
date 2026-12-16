@@ -13,6 +13,7 @@ const isLoading = computed(
 
 const jobs = computed(() => workExperience.value ?? []);
 const activeIndex = ref<number | null>(null);
+const { highlight, clear, isActive, isFaded } = useTechHighlight();
 
 const getLogoUrl = (job: WorkExperience) => {
   // Handle media being an array
@@ -34,7 +35,7 @@ const formatDate = (date: string | null | undefined) => {
 </script>
 
 <template>
-  <section class="rr-section experience-section">
+  <section class="rr-section experience-section" data-spotlight="scan">
     <div class="rr-container">
       <SectionHeader
         index="04"
@@ -62,7 +63,10 @@ const formatDate = (date: string | null | undefined) => {
             :id="`experience-${index}`"
             :key="job.id ?? index"
             class="experience-item"
-            :class="{ 'is-active': activeIndex === index }"
+            :class="{
+              'is-active': activeIndex === index,
+              'is-faded': isFaded(job.technologies),
+            }"
             @mouseenter="activeIndex = index"
             @mouseleave="activeIndex = null"
           >
@@ -121,6 +125,9 @@ const formatDate = (date: string | null | undefined) => {
                   v-for="tech in job.technologies"
                   :key="tech"
                   class="rr-tag rr-mono"
+                  :class="{ 'is-active': isActive(tech) }"
+                  @mouseenter="highlight(tech)"
+                  @mouseleave="clear()"
                 >
                   {{ cleanTechnology(tech) }}
                 </li>
@@ -152,7 +159,13 @@ const formatDate = (date: string | null | undefined) => {
   padding: var(--rr-space-4) 0;
   border-top: 1px solid var(--rr-rule);
   scroll-margin-top: 96px;
-  transition: border-color var(--rr-duration) var(--rr-ease);
+  transition:
+    border-color var(--rr-duration) var(--rr-ease),
+    opacity 300ms var(--rr-ease);
+}
+
+.experience-item.is-faded {
+  opacity: 0.35;
 }
 
 .experience-item.is-active,

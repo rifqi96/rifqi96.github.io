@@ -6,7 +6,7 @@ const experienceYears = new Date().getFullYear() - 2016;
 </script>
 
 <template>
-  <section class="rr-section about-section">
+  <section class="rr-section about-section" data-spotlight="glow">
     <div class="rr-container">
       <SectionHeader
         index="02"

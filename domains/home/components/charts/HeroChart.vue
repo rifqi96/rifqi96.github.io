@@ -46,10 +46,18 @@ const isCompact = computed(() => chartWidth.value < 460);
 const LABEL_WIDTH = computed(() => (isCompact.value ? 72 : 104));
 const TOTAL_WIDTH = computed(() => (isCompact.value ? 48 : 92));
 
-const hoveredColumn = ref<number | null>(null);
-const hoveredRow = ref<number | null>(null);
-
 const rows = computed(() => props.stats.technologies);
+const hoveredColumn = ref<number | null>(null);
+
+// Rows follow the technology highlighted anywhere on the page. -1: the
+// highlighted technology isn't one of the rows, so every row fades.
+const { active, highlight, clear } = useTechHighlight();
+const activeRow = computed<number | null>(() =>
+  active.value === null
+    ? null
+    : rows.value.findIndex((row) => row.key === active.value),
+);
+
 const columns = computed(() => props.stats.projects);
 const height = computed(() => rows.value.length * ROW_HEIGHT + AXIS_HEIGHT);
 
@@ -100,16 +108,64 @@ const caption = computed(() => {
       ? `${project.title} · ${technologies.join(", ")}`
       : project.title;
   }
-  if (hoveredRow.value !== null) {
-    const row = rows.value[hoveredRow.value];
-    return `${row.name} · ${row.count}/${columns.value.length}`;
+  if (active.value !== null) {
+    const key = active.value;
+    const count = columns.value.filter((project) =>
+      project.technologies.includes(key),
+    ).length;
+    const name =
+      props.stats.usage.find((entry) => entry.key === key)?.name ??
+      rows.value.find((row) => row.key === key)?.name ??
+      key;
+    return `${name} · ${count}/${columns.value.length}`;
   }
   return "";
 });
 
 const isDimmed = (row: number, column: number) =>
   (hoveredColumn.value !== null && hoveredColumn.value !== column) ||
-  (hoveredRow.value !== null && hoveredRow.value !== row);
+  (activeRow.value !== null && activeRow.value !== row);
+
+/** Column of a project that uses the highlighted technology */
+const isColumnLit = (column: number) =>
+  hoveredColumn.value === column ||
+  (active.value !== null &&
+    !!columns.value[column]?.technologies.includes(active.value));
+
+/*
+ * Lens: dots near the pointer grow, like a magnifier passed over the matrix.
+ * The pointer position is read once per animation frame.
+ */
+const LENS_RADIUS = 56;
+const svgRef = ref<SVGSVGElement | null>(null);
+const lens = ref<{ x: number; y: number } | null>(null);
+let lensFrame = 0;
+let nextLens: { x: number; y: number } | null = null;
+
+const onPointerMove = (event: PointerEvent) => {
+  const svg = svgRef.value;
+  if (!svg || event.pointerType === "touch") return;
+  const rect = svg.getBoundingClientRect();
+  const scale = chartWidth.value / rect.width;
+  nextLens = {
+    x: (event.clientX - rect.left) * scale,
+    y: (event.clientY - rect.top) * scale,
+  };
+  if (!lensFrame) {
+    lensFrame = requestAnimationFrame(() => {
+      lensFrame = 0;
+      lens.value = nextLens;
+    });
+  }
+};
+
+const cellRadius = (cell: { used: boolean; cx: number; cy: number }) => {
+  const base = cell.used ? radius.value : radius.value * 0.45;
+  if (!lens.value) return base;
+  const distance = Math.hypot(cell.cx - lens.value.x, cell.cy - lens.value.y);
+  const strength = Math.max(0, 1 - distance / LENS_RADIUS);
+  return base * (1 + 0.7 * strength * strength);
+};
 
 const pad = (value: number) => String(value + 1).padStart(2, "0");
 
@@ -118,13 +174,26 @@ const tickStep = computed(() => (x.value.bandwidth() < 18 ? 2 : 1));
 
 const clearHover = () => {
   hoveredColumn.value = null;
-  hoveredRow.value = null;
+  clear();
+  if (lensFrame) cancelAnimationFrame(lensFrame);
+  lensFrame = 0;
+  lens.value = null;
 };
+
+onBeforeUnmount(() => {
+  if (lensFrame) cancelAnimationFrame(lensFrame);
+});
 </script>
 
 <template>
-  <figure ref="figureRef" class="hero-chart" @mouseleave="clearHover">
+  <figure
+    ref="figureRef"
+    class="hero-chart"
+    @mouseleave="clearHover"
+    @pointermove="onPointerMove"
+  >
     <svg
+      ref="svgRef"
       :viewBox="`0 0 ${chartWidth} ${height}`"
       role="img"
       aria-labelledby="hero-chart-title hero-chart-desc"
@@ -148,10 +217,10 @@ const clearHover = () => {
           :width="x.bandwidth()"
           :height="rows.length * ROW_HEIGHT"
           class="hero-chart__column"
-          :class="{ 'is-active': hoveredColumn === column }"
+          :class="{ 'is-active': isColumnLit(column) }"
           @mouseenter="
             hoveredColumn = column;
-            hoveredRow = null;
+            clear();
           "
         />
       </g>
@@ -161,13 +230,32 @@ const clearHover = () => {
         v-for="(row, rowIndex) in rows"
         :key="row.key"
         class="hero-chart__row"
-        :class="{ 'is-dimmed': hoveredRow !== null && hoveredRow !== rowIndex }"
+        :class="{
+          'is-dimmed': activeRow !== null && activeRow !== rowIndex,
+          'is-active': activeRow === rowIndex,
+        }"
         aria-hidden="true"
         @mouseenter="
-          hoveredRow = rowIndex;
+          highlight(row.name);
           hoveredColumn = null;
         "
       >
+        <!-- Hover areas for the label and the total (the matrix itself
+             belongs to the project columns) -->
+        <rect
+          x="0"
+          :y="y(rowIndex)"
+          :width="LABEL_WIDTH"
+          :height="ROW_HEIGHT"
+          class="hero-chart__hit"
+        />
+        <rect
+          :x="chartWidth - TOTAL_WIDTH - GAP / 2"
+          :y="y(rowIndex)"
+          :width="TOTAL_WIDTH + GAP / 2"
+          :height="ROW_HEIGHT"
+          class="hero-chart__hit"
+        />
         <line
           :x1="0"
           :x2="chartWidth"
@@ -211,7 +299,7 @@ const clearHover = () => {
           :key="cell.key"
           :cx="cell.cx"
           :cy="cell.cy"
-          :r="cell.used ? radius : radius * 0.45"
+          :r="cellRadius(cell)"
           class="hero-chart__cell"
           :class="{
             'is-used': cell.used,
@@ -222,6 +310,17 @@ const clearHover = () => {
         />
       </g>
 
+      <!-- Lens outline -->
+      <circle
+        v-if="lens"
+        :cx="lens.x"
+        :cy="lens.y"
+        :r="LENS_RADIUS"
+        class="hero-chart__lens"
+        aria-hidden="true"
+        pointer-events="none"
+      />
+
       <!-- Column axis -->
       <g aria-hidden="true">
         <template v-for="(project, column) in columns" :key="`tick-${column}`">
@@ -231,7 +330,7 @@ const clearHover = () => {
             :y="rows.length * ROW_HEIGHT + 20"
             text-anchor="middle"
             class="hero-chart__tick"
-            :class="{ 'is-active': hoveredColumn === column }"
+            :class="{ 'is-active': isColumnLit(column) }"
           >
             {{ pad(column) }}
           </text>
@@ -290,6 +389,10 @@ const clearHover = () => {
   fill: var(--rr-accent-soft);
 }
 
+.hero-chart__hit {
+  fill: transparent;
+}
+
 .hero-chart__rule {
   stroke: var(--rr-rule);
   stroke-width: 1;
@@ -328,6 +431,16 @@ const clearHover = () => {
 
 .hero-chart__row.is-dimmed {
   opacity: 0.45;
+}
+
+.hero-chart__row.is-active .hero-chart__label {
+  fill: var(--rr-accent);
+}
+
+.hero-chart__lens {
+  fill: none;
+  stroke: var(--rr-rule-strong);
+  stroke-dasharray: 2 4;
 }
 
 .hero-chart__cell {

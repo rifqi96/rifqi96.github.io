@@ -11,6 +11,7 @@ const props = defineProps<{
 }>();
 
 const CELLS = 10;
+const { highlight, clear, isActive, isFaded } = useTechHighlight();
 const rootRef = ref<HTMLElement | null>(null);
 const { pending } = useRevealOnScroll(rootRef);
 
@@ -32,7 +33,17 @@ const rows = computed(() =>
 <template>
   <div ref="rootRef" class="skill-heatmap" :class="{ 'is-pending': pending }">
     <ul class="skill-rows" role="list">
-      <li v-for="(skill, rowIndex) in rows" :key="skill.name" class="skill-row">
+      <li
+        v-for="(skill, rowIndex) in rows"
+        :key="skill.name"
+        class="skill-row"
+        :class="{
+          'is-active': isActive(skill.name),
+          'is-faded': isFaded([skill.name]),
+        }"
+        @mouseenter="highlight(skill.name)"
+        @mouseleave="clear()"
+      >
         <v-icon :icon="skill.icon" size="18" class="skill-icon"></v-icon>
         <span class="skill-name">{{ skill.name }}</span>
         <span class="skill-strip" aria-hidden="true">
@@ -77,6 +88,19 @@ const rows = computed(() =>
   gap: var(--rr-space-2);
   padding: 14px 0;
   border-bottom: 1px solid var(--rr-rule);
+}
+
+.skill-row {
+  transition: opacity 300ms var(--rr-ease);
+}
+
+.skill-row.is-faded {
+  opacity: 0.35;
+}
+
+.skill-row.is-active .skill-name,
+.skill-row.is-active .skill-icon {
+  color: var(--rr-accent);
 }
 
 .skill-icon {

@@ -14,11 +14,108 @@ const hasChart = computed(
     stats.value.projects.length > 0 &&
     stats.value.technologies.length > 0,
 );
+
+/*
+ * Trailing glow: follows the pointer with a lag (the grid lighting up under
+ * the pointer is the page-wide spotlight, see useSpotlight). The position goes
+ * straight into CSS variables from a requestAnimationFrame loop (no Vue
+ * re-render per frame), and the loop stops once the glow has caught up. Mouse
+ * and pen only; touch screens get a slow CSS drift instead.
+ */
+const sectionRef = ref<HTMLElement | null>(null);
+const isTracking = ref(false);
+
+const GLOW_SIZE = 640;
+const target = { x: 0, y: 0 };
+const glow = { x: 0, y: 0 };
+let glowEase = 0.08;
+let frame = 0;
+
+/** Where the glow rests when the pointer is elsewhere (matches the CSS). */
+const restingPoint = (element: HTMLElement) => ({
+  x: element.clientWidth + 120 - GLOW_SIZE / 2,
+  y: element.clientHeight * 0.1 + GLOW_SIZE / 2,
+});
+
+const paint = () => {
+  const element = sectionRef.value;
+  if (!element) return;
+  element.style.setProperty("--glow-x", `${glow.x}px`);
+  element.style.setProperty("--glow-y", `${glow.y}px`);
+};
+
+const tick = () => {
+  frame = 0;
+  glow.x += (target.x - glow.x) * glowEase;
+  glow.y += (target.y - glow.y) * glowEase;
+  paint();
+  const settled =
+    Math.abs(target.x - glow.x) < 0.5 && Math.abs(target.y - glow.y) < 0.5;
+  if (!settled) frame = requestAnimationFrame(tick);
+};
+
+const onPointerMove = (event: PointerEvent) => {
+  const element = sectionRef.value;
+  if (!isTracking.value || !element || event.pointerType === "touch") return;
+  const rect = element.getBoundingClientRect();
+  target.x = event.clientX - rect.left;
+  target.y = event.clientY - rect.top;
+  if (!frame) frame = requestAnimationFrame(tick);
+};
+
+const onPointerLeave = () => {
+  const element = sectionRef.value;
+  if (!isTracking.value || !element) return;
+  Object.assign(target, restingPoint(element));
+  if (!frame) frame = requestAnimationFrame(tick);
+};
+
+onMounted(() => {
+  const element = sectionRef.value;
+  if (!element) return;
+  if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+  // Reduced motion: follow the pointer without the easing trail
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    glowEase = 1;
+  }
+  const start = restingPoint(element);
+  Object.assign(target, start);
+  Object.assign(glow, start);
+  paint();
+  isTracking.value = true;
+});
+
+onBeforeUnmount(() => {
+  if (frame) cancelAnimationFrame(frame);
+});
+
+// The glow takes the colour of the technology being pointed at, anywhere on
+// the page (same colour order as the data palette)
+const { active } = useTechHighlight();
+const glowStyle = computed(() => {
+  if (!active.value || !stats.value) return undefined;
+  const index = stats.value.usage.findIndex(
+    (entry) => entry.key === active.value,
+  );
+  const slot = ((index < 0 ? active.value.length : index) % 5) + 1;
+  return {
+    "--hero-glow": `color-mix(in srgb, var(--rr-data-${slot}) 24%, transparent)`,
+  };
+});
 </script>
 
 <template>
-  <section class="hero-section">
+  <section
+    ref="sectionRef"
+    class="hero-section"
+    :class="{ 'is-tracking': isTracking }"
+    data-spotlight="grid"
+    :style="glowStyle"
+    @pointermove="onPointerMove"
+    @pointerleave="onPointerLeave"
+  >
     <div class="hero-grid-bg" aria-hidden="true"></div>
+    <div class="hero-glow" aria-hidden="true"></div>
 
     <div class="hero-inner rr-container">
       <div class="hero-content">
@@ -89,6 +186,8 @@ const hasChart = computed(
     linear-gradient(to bottom, var(--rr-grid) 1px, transparent 1px);
   background-size: 72px 72px;
   background-position: center center;
+  /* Vuetify's reset sets no-repeat on every element */
+  background-repeat: repeat;
   mask-image: radial-gradient(
     ellipse 80% 70% at 50% 45%,
     #000 30%,
@@ -102,19 +201,58 @@ const hasChart = computed(
   pointer-events: none;
 }
 
-.hero-grid-bg::after {
-  content: "";
+/* Soft glow: rests behind the chart, trails the pointer on desktop */
+@property --hero-glow {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: transparent;
+}
+
+.hero-section {
+  --hero-glow: var(--rr-accent-soft);
+}
+
+.hero-glow {
   position: absolute;
   width: 640px;
   height: 640px;
   right: -120px;
   top: 10%;
-  background: radial-gradient(
-    circle,
-    var(--rr-accent-soft) 0%,
-    transparent 65%
-  );
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--hero-glow) 0%, transparent 65%);
   filter: blur(20px);
+  pointer-events: none;
+  transition: --hero-glow 500ms var(--rr-ease);
+}
+
+.is-tracking .hero-glow {
+  top: 0;
+  left: 0;
+  right: auto;
+  transform: translate3d(
+    calc(var(--glow-x, 0px) - 320px),
+    calc(var(--glow-y, 0px) - 320px),
+    0
+  );
+  will-change: transform;
+}
+
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .hero-glow {
+    animation: rr-drift 16s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes rr-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(-160px, 120px, 0);
+  }
+  100% {
+    transform: translate3d(-60px, -80px, 0);
+  }
 }
 
 .hero-inner {

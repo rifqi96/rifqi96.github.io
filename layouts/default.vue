@@ -73,6 +73,9 @@ watch(
   },
 );
 
+// Cursor spotlight on every section that opts in with data-spotlight
+useSpotlight();
+
 onMounted(() => {
   updateScroll();
   checkMobile();
