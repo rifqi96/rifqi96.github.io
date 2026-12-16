@@ -8,6 +8,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import("~/pages/console/blog/index.vue"),
     meta: {
       title: "Blog Management",
+      layout: "console",
       middleware: ["auth"],
       requiredRole: UserRole.SUPERADMIN,
       requireWhitelist: true,
@@ -19,6 +20,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import("~/pages/console/blog/new.vue"),
     meta: {
       title: "New Blog Post",
+      layout: "console",
       middleware: ["auth"],
       requiredRole: UserRole.SUPERADMIN,
       requireWhitelist: true,
@@ -30,6 +32,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import("~/pages/console/blog/[id].vue"),
     meta: {
       title: "Edit Blog Post",
+      layout: "console",
       middleware: ["auth"],
       requiredRole: UserRole.SUPERADMIN,
       requireWhitelist: true,

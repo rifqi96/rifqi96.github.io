@@ -1,5 +1,5 @@
 import { supabaseAuth, supabaseWhitelist } from "../services/supabase.service";
-import type { AuthOptions, AuthState } from "../types";
+import type { AuthOptions, AuthState, LoginCredentials } from "../types";
 import { UserRole } from "@/types/User";
 
 /** sessionStorage key (auth origin) holding the post-login destination. */
@@ -142,6 +142,48 @@ export function useAuth() {
     // On success the browser navigates to Google, so loading stays true.
   };
 
+  /**
+   * Email/password sign-in. The session lands in the shared cookie right
+   * away (no redirect round trip), so the user is sent on from here.
+   * Returns null on success (the page is navigating away) or the error
+   * message. The message is returned, not only stored in `error`, because
+   * the auth plugin re-initialises (and clears `error`) on every sign-in.
+   */
+  const signInWithPassword = async (
+    credentials: LoginCredentials,
+    options: { redirectTo?: string } = {},
+  ): Promise<string | null> => {
+    authState.value.loading = true;
+    authState.value.error = null;
+
+    try {
+      const { error } = await supabaseAuth.signInWithPassword(
+        credentials.email.trim(),
+        credentials.password,
+      );
+      if (error) throw error;
+
+      await initAuth({ force: true });
+      if (!authState.value.isAuthenticated) {
+        throw new Error(
+          authState.value.error ||
+            "Signed in, but your session or profile could not be loaded",
+        );
+      }
+
+      window.location.replace(getPostLoginUrl(options.redirectTo));
+      return null;
+    } catch (error) {
+      console.error("Password sign-in error:", error);
+      const message =
+        error instanceof Error ? error.message : "Failed to sign in";
+      authState.value.error = message;
+      authState.value.loading = false;
+      return message;
+    }
+    // On success the browser navigates away, so loading stays true.
+  };
+
   /** Where to send a signed-in user, honouring a validated `redirect`. */
   const getPostLoginUrl = (requestedRedirect?: string | null) => {
     const isAllowed = isSuperAdmin.value || authState.value.isWhitelisted;
@@ -229,6 +271,7 @@ export function useAuth() {
 
     initAuth,
     signInWithGoogle,
+    signInWithPassword,
     signOut,
     handleAuthCallback,
     checkAccess,

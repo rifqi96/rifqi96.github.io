@@ -24,6 +24,13 @@ export const supabaseAuth = {
     });
   },
 
+  // Sign in with an email and password. Accounts are created by the owner
+  // (Supabase dashboard or `scripts/seed-local.ts`); there's no sign-up form.
+  async signInWithPassword(email: string, password: string) {
+    const supabase = useSupabaseClient();
+    return supabase.auth.signInWithPassword({ email, password });
+  },
+
   // Sign out of this browser. The session cookie is shared by every
   // subdomain, so this signs out of rifqi.dev, auth.* and console.* at once.
   async signOut() {
