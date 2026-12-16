@@ -65,15 +65,11 @@ const questions: Array<{
 ];
 
 const target = ref<DraftTarget>(props.hasDetailPage ? "both" : "description");
-const targetItems = computed(() => [
-  { value: "description", title: "Short description" },
-  ...(props.hasDetailPage
-    ? [
-        { value: "content", title: "Detail page write-up" },
-        { value: "both", title: "Both" },
-      ]
-    : []),
-]);
+const targetItems: Array<{ value: DraftTarget; title: string }> = [
+  { value: "description", title: "Description" },
+  { value: "content", title: "Write-up" },
+  { value: "both", title: "Both" },
+];
 watch(
   () => props.hasDetailPage,
   (has) => {
@@ -197,19 +193,30 @@ function updateAnswer(key: keyof ProjectBrief, value: string) {
         "
       />
 
-      <v-select
-        v-model="target"
-        :items="targetItems"
-        label="Write"
-        density="comfortable"
-        :disabled="writer.running.value"
-        :hint="
-          hasDetailPage
-            ? ''
-            : 'Turn on the detail page to also write a write-up'
-        "
-        :persistent-hint="!hasDetailPage"
-      />
+      <template v-if="hasDetailPage">
+        <div class="text-body-2 text-medium-emphasis mb-1">Write</div>
+        <v-btn-toggle
+          v-model="target"
+          mandatory
+          divided
+          variant="outlined"
+          density="comfortable"
+          color="primary"
+          class="mb-3"
+          :disabled="writer.running.value"
+        >
+          <v-btn
+            v-for="item in targetItems"
+            :key="item.value"
+            :value="item.value"
+            :text="item.title"
+          />
+        </v-btn-toggle>
+      </template>
+      <p v-else class="text-body-2 text-medium-emphasis mb-3">
+        Writes the short description. Turn on the detail page to also draft its
+        write-up.
+      </p>
 
       <v-radio-group
         v-if="hasExisting"
