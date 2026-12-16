@@ -2,13 +2,12 @@
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
 const config = useRuntimeConfig();
-const mainDomain = config.public.mainDomain;
-const authDomain = config.public.authDomain;
+const mainSiteUrl = buildDomainUrl(config.public.mainDomain, "/");
 
 // Custom layout for the admin console
 const drawer = ref(true);
 const rail = ref(false);
-const { user, isAuthenticated, isSuperAdmin, signOut } = useAuth();
+const { user, isAuthenticated, isSuperAdmin, initAuth, signOut } = useAuth();
 
 // Navigation items
 const navItems = [
@@ -26,19 +25,12 @@ const navItems = [
 
 // Handle logout
 const handleLogout = async () => {
-  await signOut();
+  await signOut({ redirectTo: mainSiteUrl });
 };
 
-// Check if the user is authorized
-onMounted(async () => {
-  const { initAuth } = useAuth();
-  await initAuth();
-
-  if (!isAuthenticated.value || !isSuperAdmin.value) {
-    // Redirect unauthorized users to the auth domain
-    navigateTo(authDomain);
-  }
-});
+// Access control is enforced by the auth route middleware; this only makes
+// sure the (shared, de-duplicated) session lookup has run before rendering.
+onMounted(() => initAuth());
 
 // Get the current route to highlight active nav item
 const route = useRoute();
@@ -101,7 +93,7 @@ const route = useRoute();
     <v-app-bar color="primary" density="comfortable">
       <v-app-bar-title>Admin Console</v-app-bar-title>
       <v-spacer></v-spacer>
-      <v-btn icon :href="mainDomain" target="_blank" title="View Site">
+      <v-btn icon :href="mainSiteUrl" target="_blank" title="View Site">
         <v-icon>mdi-web</v-icon>
       </v-btn>
     </v-app-bar>

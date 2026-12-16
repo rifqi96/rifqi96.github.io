@@ -16,19 +16,22 @@ export function useProject(is_featured: boolean = false): {
     status,
     error,
     refresh,
-  } = useAsyncData("projects", async () => {
-    try {
-      const data = !is_featured
-        ? await projectService.getAllProjects()
-        : await projectService.getAllFeaturedProjects();
-      return data.map((project) => ({
-        ...project,
-      }));
-    } catch (err) {
-      console.error("Error fetching projects:", err);
-      throw err;
-    }
-  });
+  } = useAsyncData(
+    is_featured ? "projects-featured" : "projects-all",
+    async () => {
+      try {
+        const data = !is_featured
+          ? await projectService.getAllProjects()
+          : await projectService.getAllFeaturedProjects();
+        return data.map((project) => ({
+          ...project,
+        }));
+      } catch (err) {
+        console.error("Error fetching projects:", err);
+        throw err;
+      }
+    },
+  );
 
   return {
     projects,

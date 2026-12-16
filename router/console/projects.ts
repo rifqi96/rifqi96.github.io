@@ -11,7 +11,7 @@ const routes: RouteRecordRaw[] = [
       title: "Projects",
       middleware: ["auth"],
       requiredRole: UserRole.SUPERADMIN,
-      requiredWhitelist: true,
+      requireWhitelist: true,
     },
   },
   {
@@ -23,7 +23,7 @@ const routes: RouteRecordRaw[] = [
       title: "New Project",
       middleware: ["auth"],
       requiredRole: UserRole.SUPERADMIN,
-      requiredWhitelist: true,
+      requireWhitelist: true,
     },
   },
   {
@@ -35,7 +35,7 @@ const routes: RouteRecordRaw[] = [
       title: "Edit Project",
       middleware: ["auth"],
       requiredRole: UserRole.SUPERADMIN,
-      requiredWhitelist: true,
+      requireWhitelist: true,
     },
   },
 ];

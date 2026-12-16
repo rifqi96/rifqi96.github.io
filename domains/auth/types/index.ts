@@ -5,6 +5,9 @@ export interface AuthState {
   loading: boolean;
   error: string | null;
   isAuthenticated: boolean;
+  isWhitelisted: boolean;
+  /** True once the session has been resolved at least once on this page. */
+  initialized: boolean;
 }
 
 export interface LoginCredentials {
@@ -14,4 +17,6 @@ export interface LoginCredentials {
 
 export interface AuthOptions {
   rememberMe: boolean;
+  /** Absolute URL to return to after a successful login. */
+  redirectTo?: string;
 }

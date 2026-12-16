@@ -28,17 +28,17 @@ const href = computed(() => {
   const targetSubdomain = (route.meta?.subdomain as string) || "";
   if (!targetSubdomain || targetSubdomain === "_main") {
     // If no subdomain or main domain, use the main domain
-    return `${config.public.baseURL}${route.path}`;
+    return buildDomainUrl(config.public.baseURL, route.path);
   }
 
   // For auth subdomain
   if (targetSubdomain === "auth") {
-    return `${config.public.authDomain}${route.path}`;
+    return buildDomainUrl(config.public.authDomain, route.path);
   }
 
   // For console subdomain
   if (targetSubdomain === "console") {
-    return `${config.public.consoleDomain}${route.path}`;
+    return buildDomainUrl(config.public.consoleDomain, route.path);
   }
 
   // Default to current domain
@@ -51,7 +51,13 @@ const handleClick = (e: MouseEvent) => {
   }
 
   e.preventDefault();
-  window.location.href = href.value || "";
+  const target = new URL(href.value || "/", window.location.href);
+  // Same subdomain: navigate client-side instead of reloading the whole app.
+  if (target.origin === window.location.origin) {
+    router.push(`${target.pathname}${target.search}${target.hash}`);
+    return;
+  }
+  window.location.href = target.toString();
 };
 </script>
 
