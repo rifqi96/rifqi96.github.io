@@ -103,7 +103,7 @@ useHead({ link: [{ rel: "canonical", href: pageUrl }] });
         >
           <v-btn
             v-if="hasLink"
-            :href="project.link"
+            :href="project.link ?? undefined"
             target="_blank"
             rel="noopener"
             color="primary"

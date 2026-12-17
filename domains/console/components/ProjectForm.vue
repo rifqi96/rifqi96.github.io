@@ -8,14 +8,13 @@ import {
   projectService,
   type ProjectInput,
 } from "@/domains/console/services/project.service";
-import type {
-  DraftResult,
-  ProjectBrief,
-  ProjectFacts,
-  RewriteSelection,
-} from "@/types/Ai";
+import type { DraftResult, ProjectFacts, RewriteSelection } from "@/types/Ai";
 import type { Media } from "@/types/Media";
 import type { Project } from "@/types/Project";
+import {
+  toProjectForm,
+  toProjectInput,
+} from "@/domains/console/utils/projectForm";
 import { generateSlug } from "@/utils/input.util";
 
 /**
@@ -35,35 +34,13 @@ const emit = defineEmits<{
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-const toForm = (project?: Project | null) => ({
-  title: project?.title ?? "",
-  description: project?.description ?? "",
-  technologies: project?.technologies ?? [],
-  link: project?.link ?? "",
-  repo_url: project?.repo_url ?? "",
-  start_date: project?.start_date ?? "",
-  end_date: project?.end_date ?? "",
-  is_available: project?.is_available ?? true,
-  is_featured: project?.is_featured ?? false,
-  is_coming_soon: project?.is_coming_soon ?? false,
-  is_published: project?.is_published ?? false,
-  media_id: project?.media_id ?? undefined,
-  image_url: project?.image_url ?? undefined,
-  slug: project?.slug ?? "",
-  has_detail_page: project?.has_detail_page ?? false,
-  role: project?.role ?? "",
-  outcome: project?.outcome ?? "",
-  content: project?.content ?? "",
-  ai_brief: (project?.ai_brief ?? {}) as ProjectBrief,
-});
-
-const form = ref(toForm(props.project));
+const form = ref(toProjectForm(props.project));
 const currentMedia = ref<Media | null>(props.project?.media ?? null);
 
 watch(
   () => props.project,
   (project) => {
-    form.value = toForm(project);
+    form.value = toProjectForm(project);
     currentMedia.value = project?.media ?? null;
     slugTouched.value = !!project?.slug;
   },
@@ -114,7 +91,7 @@ async function onCoverPicked(event: Event) {
     const media = await mediaService.upload({ file, folder: "projects" });
     currentMedia.value = media;
     form.value.media_id = media.id;
-    form.value.image_url = undefined;
+    form.value.image_url = null;
   } catch (err) {
     console.error("Error uploading media:", err);
     error.value = "Failed to upload the image";
@@ -128,8 +105,8 @@ async function clearCover() {
   try {
     if (form.value.media_id) await mediaService.delete(form.value.media_id);
     coverFile.value = null;
-    form.value.media_id = undefined;
-    form.value.image_url = undefined;
+    form.value.media_id = null;
+    form.value.image_url = null;
     currentMedia.value = null;
   } catch (err) {
     console.error("Error clearing media:", err);
@@ -173,30 +150,7 @@ async function submit() {
     }
   }
 
-  const value = form.value;
-  emit("submit", {
-    title: value.title.trim(),
-    description: value.description,
-    technologies: value.technologies,
-    link: value.link.trim() || undefined,
-    repo_url: value.repo_url.trim() || undefined,
-    start_date: value.start_date || undefined,
-    end_date: value.end_date || undefined,
-    is_available: value.is_available,
-    is_featured: value.is_featured,
-    is_coming_soon: value.is_coming_soon,
-    is_published: value.is_published,
-    media_id: value.media_id ?? undefined,
-    image_url: value.image_url || undefined,
-    slug,
-    has_detail_page: value.has_detail_page,
-    role: value.role.trim() || null,
-    outcome: value.outcome.trim() || null,
-    content: value.content || null,
-    ai_brief: Object.values(value.ai_brief).some((answer) => answer?.trim())
-      ? value.ai_brief
-      : null,
-  } as ProjectInput);
+  emit("submit", toProjectInput(form.value, slug));
 }
 
 const contentEditorRef = ref<InstanceType<typeof ProjectContentEditor> | null>(
@@ -209,8 +163,8 @@ const contentEditorRef = ref<InstanceType<typeof ProjectContentEditor> | null>(
 const facts = computed<ProjectFacts>(() => ({
   title: form.value.title,
   technologies: form.value.technologies,
-  link: form.value.link,
-  repoUrl: form.value.repo_url,
+  link: form.value.link || undefined,
+  repoUrl: form.value.repo_url || undefined,
   startDate: form.value.start_date,
   endDate: form.value.end_date,
   role: form.value.has_detail_page ? form.value.role : undefined,

@@ -137,7 +137,7 @@ const hasLink = computed(
         </v-btn>
         <v-btn
           v-if="hasLink && detailPath"
-          :href="project.link"
+          :href="project.link ?? undefined"
           target="_blank"
           rel="noopener"
           variant="outlined"
@@ -148,7 +148,7 @@ const hasLink = computed(
         />
         <v-btn
           v-else-if="hasLink"
-          :href="project.link"
+          :href="project.link ?? undefined"
           @click="(e: Event) => handleLinkNavigation(project.link!, e, router)"
           color="primary"
           variant="flat"
