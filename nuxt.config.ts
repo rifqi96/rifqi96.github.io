@@ -2,9 +2,18 @@
 import path from "path";
 import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
 
+// Longest a Vercel Function may run, in seconds (60 is the Hobby plan's
+// limit without Fluid compute). AI drafts stream inside one request, so the
+// writer stops itself a little earlier and says why.
+const FUNCTION_MAX_SECONDS = 60;
+
 export default defineNuxtConfig({
   // Enable SSR for better SEO
   ssr: true,
+
+  nitro: {
+    vercel: { functions: { maxDuration: FUNCTION_MAX_SECONDS } },
+  },
 
   // Runtime config
   runtimeConfig: {
@@ -26,6 +35,8 @@ export default defineNuxtConfig({
     },
     // Private server-side config
     supabaseServiceKey: process.env.NUXT_SUPABASE_SERVICE_KEY,
+    // Seconds an AI draft may stream (NUXT_AI_TIME_LIMIT_SECONDS)
+    aiTimeLimitSeconds: FUNCTION_MAX_SECONDS - 8,
     // OpenRouter API base (NUXT_AI_OPENROUTER_BASE_URL); empty = openrouter.ai.
     // Only for testing the AI writer against a local mock.
     aiOpenrouterBaseUrl: "",

@@ -560,9 +560,11 @@ waits until OpenAI issues a client ID for the site (decided 2026-12-17).
   sanitiser.
 - **Production:** apply the migration, make sure `NUXT_SUPABASE_SERVICE_KEY`
   is set in Vercel, then add the OpenRouter key and model in Console →
-  Settings. A long draft streams for up to ~30–60 s; Vercel's default
-  function duration covers it, but if drafts get cut off, raise
-  `maxDuration`.
+  Settings. Drafts stream inside one request: the Vercel
+  function gets `maxDuration: 60` (Hobby limit without Fluid compute;
+  `FUNCTION_MAX_SECONDS` in `nuxt.config.ts`) and the writer stops itself
+  at 52 s with a clear message. The write-up is asked to stay around
+  250–450 words. With Fluid compute on, the limit can go up to 300 s.
 - **Not moved:** the margin calculator's `MC_ALEEERT_DEFAULT_API_SECRET`
   stays a whitelisted (browser-readable) option. The calculator writes it
   into the order text whitelisted users copy into their alerts, so they must

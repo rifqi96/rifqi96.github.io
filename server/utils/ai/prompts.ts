@@ -32,7 +32,7 @@ Rules:
 - The short description is one or two sentences, at most ${DESCRIPTION_MAX} characters, plain text, no markdown. It appears on the project card.
 - The detail content is HTML using only these tags: ${CONTENT_TAGS.join(
   ", ",
-)}. Start with a short intro paragraph (no heading), then sections with <h2> headings such as "The problem", "What I built", "Decisions", "Results". Use lists where they help. No <h1>, no inline styles, no images, no tables. Links only if their URL appears in the input.
+)}. Start with a short intro paragraph (no heading), then sections with <h2> headings such as "The problem", "What I built", "Decisions", "Results". Use lists where they help. No <h1>, no inline styles, no images, no tables. Links only if their URL appears in the input. Keep it focused: about 250–450 words.
 - Write in English.`;
 
 const line = (label: string, value?: string | string[]) => {

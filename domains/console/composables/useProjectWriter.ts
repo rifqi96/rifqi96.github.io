@@ -80,7 +80,8 @@ export function useProjectWriter() {
         }
       }
       if (!result.value && !error.value) {
-        error.value = "The connection closed before the text was finished.";
+        error.value =
+          "The connection closed before the draft finished. Try again, or write one part at a time.";
       }
     } catch (err) {
       if ((err as Error).name !== "AbortError") {

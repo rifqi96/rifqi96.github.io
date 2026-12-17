@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { DraftResult, WriterEvent, WriterRequest } from "@/types/Ai";
-import { AI_KEYS } from "~/server/utils/ai/config";
+import { AI_KEYS, aiTimeLimitMs } from "~/server/utils/ai/config";
 import {
   OpenRouterError,
   streamOpenRouterJson,
@@ -116,6 +116,12 @@ export default defineEventHandler(async (event) => {
     let usage: { inputTokens?: number; outputTokens?: number } = {};
     let lastProgress = 0;
     const sent = new Map<string, string>();
+    // Stop before the hosting platform kills the function mid-stream
+    let timedOut = false;
+    const deadline = setTimeout(() => {
+      timedOut = true;
+      abort.abort();
+    }, aiTimeLimitMs());
 
     const sendProgress = async (force = false) => {
       if (!force && Date.now() - lastProgress < PROGRESS_INTERVAL_MS) return;
@@ -147,7 +153,7 @@ export default defineEventHandler(async (event) => {
         apiKey,
         model,
         signal: abort.signal,
-        maxTokens: request.kind === "rewrite" ? 1500 : 4000,
+        maxTokens: request.kind === "rewrite" ? 1500 : 3000,
         ...(request.kind === "draft"
           ? { messages: draftMessages(request), format: draftFormat(request) }
           : { messages: rewriteMessages(request), format: rewriteFormat }),
@@ -160,6 +166,7 @@ export default defineEventHandler(async (event) => {
           usage = chunk;
         }
       }
+      if (timedOut) throw new Error("timeout");
       await sendProgress(true);
 
       let answer: z.infer<typeof Answer>;
@@ -192,6 +199,17 @@ export default defineEventHandler(async (event) => {
       await log("ok");
       await send({ type: "done", result });
     } catch (error) {
+      if (timedOut) {
+        await log("error", "timeout");
+        await send({
+          type: "error",
+          code: "timeout",
+          message: `Stopped after ${Math.round(
+            aiTimeLimitMs() / 1000,
+          )} seconds, the longest the server allows. Try a faster model, or write the description and the write-up one at a time.`,
+        });
+        return;
+      }
       if (abort.signal.aborted) {
         await log("aborted");
         return;
@@ -205,6 +223,7 @@ export default defineEventHandler(async (event) => {
       await log("error", code);
       await send({ type: "error", code, message });
     } finally {
+      clearTimeout(deadline);
       await stream.close().catch(() => {});
     }
   };
