@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { projectAdapter } from "@/domains/console/adapters/project.adapter";
 import AiRewriteDialog from "@/domains/console/components/AiRewriteDialog.vue";
 import AiWriterPanel from "@/domains/console/components/AiWriterPanel.vue";
 import ContentEditor from "@/domains/console/components/ContentEditor.vue";
@@ -9,14 +8,11 @@ import GalleryField from "@/domains/console/components/GalleryField.vue";
 import InlineField from "@/domains/console/components/InlineField.vue";
 import PreviewDialog from "@/domains/console/components/PreviewDialog.vue";
 import UndoButtons from "@/domains/console/components/UndoButtons.vue";
-import { useAutoSlug } from "@/domains/console/composables/useAutoSlug";
-import { useContentSession } from "@/domains/console/composables/useContentSession";
 import { useKnownTechnologies } from "@/domains/console/composables/useKnownTechnologies";
-import { useTextRewrite } from "@/domains/console/composables/useTextRewrite";
+import { useProjectEditor } from "@/domains/console/composables/useProjectEditor";
 import type { ProjectLinkState } from "@/domains/console/utils/projectForm";
 import ProjectArticle from "@/domains/home/components/ProjectArticle.vue";
 import ProjectCard from "@/domains/home/components/ProjectCard.vue";
-import type { DraftResult, WriterContext } from "@/types/Ai";
 
 /**
  * Writing a project: its card, and its own page with a write-up and gallery
@@ -27,18 +23,18 @@ const emit = defineEmits<{
   (event: "created", id: string): void;
 }>();
 
-const session = useContentSession(projectAdapter, {
-  id: props.id,
-  onCreated: (id) => emit("created", id),
-});
-const { form, data, media, row, addUpload } = session;
-const state = reactive(session);
+const {
+  session,
+  state,
+  contentEditor,
+  preview,
+  context,
+  insertDraft,
+  rewrite,
+} = useProjectEditor({ id: props.id, onCreated: (id) => emit("created", id) });
+const { form, media, row, addUpload } = session;
 
 const knownTechnologies = useKnownTechnologies();
-useAutoSlug(form, {
-  isPublished: () => state.isPublished || !!state.versions.length,
-  hasPage: () => form.value.has_detail_page,
-});
 
 const LINK_STATES: { value: ProjectLinkState; title: string }[] = [
   { value: "visible", title: "Show the link" },
@@ -62,50 +58,11 @@ const slugHint = computed(() =>
     : "",
 );
 
-const contentEditor = ref<InstanceType<typeof ContentEditor> | null>(null);
 const focusField = (field: string) =>
   document.getElementById(`field-${field}`)?.focus();
 
-// Preview
-
 const previewOpen = ref(false);
-const preview = computed(() => ({
-  ...data.value,
-  id: "preview",
-  title: data.value.title || "Untitled",
-  media: data.value.media_id ? media.value[data.value.media_id] : null,
-  gallery: data.value.gallery.map((item, order) => ({
-    ...item,
-    id: item.media_id,
-    project_id: "preview",
-    order,
-    created_at: "",
-    media: media.value[item.media_id],
-  })),
-}));
-
-// AI writer
-
-/** Facts from the form the AI may use */
-const context = computed<WriterContext>(() => ({
-  subject: "project",
-  facts: {
-    title: form.value.title,
-    technologies: form.value.technologies,
-    link: form.value.link || undefined,
-    repoUrl: form.value.repo_url || undefined,
-    startDate: form.value.start_date,
-    endDate: form.value.end_date,
-    role: form.value.has_detail_page ? form.value.role : undefined,
-    outcome: form.value.has_detail_page ? form.value.outcome : undefined,
-  },
-}));
 const writerOpen = ref(false);
-
-function insertDraft(result: DraftResult) {
-  if (result.description) form.value.description = result.description;
-  if (result.content) form.value.content = result.content;
-}
 
 const {
   descriptionRange,
@@ -115,7 +72,7 @@ const {
   rewriteDescription,
   rewriteContent,
   applyRewrite,
-} = useTextRewrite(form, contentEditor);
+} = rewrite;
 </script>
 
 <template>

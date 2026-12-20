@@ -199,8 +199,8 @@ function applyLink() {
 }
 
 .cover.is-over {
-  border-color: #0b7a72;
-  background: rgba(11, 122, 114, 0.06);
+  border-color: var(--rr-accent, #0b7a72);
+  background: var(--rr-accent-soft, rgba(11, 122, 114, 0.06));
 }
 
 .cover-image {

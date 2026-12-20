@@ -3,7 +3,10 @@ import { getPostCoverUrl } from "@/services/blogPost.service";
 import type { BlogPostPage } from "@/types/BlogPost";
 import { formatPostDate } from "@/utils/blogPost.util";
 
-/** A blog post as visitors see it: on its page, and in the console's preview */
+/**
+ * A blog post as visitors see it: on its page, and in the console's preview.
+ * With slots for its parts, so they can be edited in the same place.
+ */
 const props = defineProps<{
   post: Omit<BlogPostPage, "id" | "updated_at">;
 }>();
@@ -25,12 +28,17 @@ const coverUrl = computed(() => getPostCoverUrl(props.post));
             formatPostDate(post.published_at)
           }}</time>
         </p>
-        <h1 class="post-title">{{ post.title }}</h1>
-        <p v-if="post.description" class="post-description">
+        <div v-if="$slots.title" class="post-title"><slot name="title" /></div>
+        <h1 v-else class="post-title">{{ post.title }}</h1>
+        <div v-if="$slots.description" class="post-description">
+          <slot name="description" />
+        </div>
+        <p v-else-if="post.description" class="post-description">
           {{ post.description }}
         </p>
 
-        <ul v-if="post.tags?.length" class="post-tags" role="list">
+        <div v-if="$slots.tags" class="post-tags"><slot name="tags" /></div>
+        <ul v-else-if="post.tags?.length" class="post-tags" role="list">
           <li v-for="tag in post.tags" :key="tag">
             <NuxtLink
               :to="{ path: '/blog', query: { tag } }"
@@ -42,12 +50,15 @@ const coverUrl = computed(() => getPostCoverUrl(props.post));
         </ul>
       </header>
 
-      <figure v-if="coverUrl" class="post-cover">
-        <img :src="coverUrl" alt="" />
+      <figure v-if="$slots.cover || coverUrl" class="post-cover">
+        <slot name="cover"><img :src="coverUrl" alt="" /></slot>
       </figure>
 
       <!-- Written by the site owner in the console editor -->
-      <div class="post-content rr-prose" v-html="post.content"></div>
+      <div v-if="$slots.content" class="post-content">
+        <slot name="content" />
+      </div>
+      <div v-else class="post-content rr-prose" v-html="post.content"></div>
     </div>
   </article>
 </template>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import EditablePage from "@/domains/home/components/EditablePage.vue";
 import ProjectArticle from "@/domains/home/components/ProjectArticle.vue";
 import { getProjectCoverUrl, projectService } from "@/services/project.service";
 
@@ -7,7 +8,7 @@ import { getProjectCoverUrl, projectService } from "@/services/project.service";
 const route = useRoute();
 const slug = String(route.params.slug);
 
-const { data: project } = await useAsyncData(`project-${slug}`, () =>
+const { data: project, refresh } = await useAsyncData(`project-${slug}`, () =>
   projectService.getProjectBySlug(slug),
 );
 
@@ -39,8 +40,19 @@ useSeoMeta({
   twitterCard: "summary_large_image",
 });
 useHead({ link: [{ rel: "canonical", href: pageUrl }] });
+
+const loadEditor = () =>
+  import("@/domains/console/components/live/ProjectLiveEditor.vue");
 </script>
 
 <template>
-  <ProjectArticle v-if="project" :project="project" />
+  <EditablePage
+    v-if="project"
+    :id="project.id"
+    :load="loadEditor"
+    :refresh="refresh"
+    list-path="/projects"
+  >
+    <ProjectArticle :project="project" />
+  </EditablePage>
 </template>

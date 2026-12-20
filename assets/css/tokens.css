@@ -101,6 +101,12 @@
   color: var(--rr-text);
 }
 
+/* Menus and dialogs are outside the app root */
+.v-overlay.v-theme--siteDark,
+.v-overlay.v-theme--siteLight {
+  font-family: var(--rr-font-sans);
+}
+
 /* Vuetify typography classes get Poppins from main.css; the public site
    uses its own type. Higher specificity wins over the global override. */
 .v-theme--siteDark

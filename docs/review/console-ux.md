@@ -106,6 +106,17 @@ Rules to keep:
 - Hiding the button is convenience. The database policies are the protection.
 - Drafts have no public page, so they need a superadmin-only preview.
 
+How it's put together:
+
+- `EditablePage.vue` wraps the two public pages. It shows "Edit page" to a
+  superadmin and downloads an editor from `domains/console/components/live/`
+  on the first click. `nuxt.config.ts` keeps that folder out of the prefetch
+  hints, so visitors' browsers don't fetch it ahead of time.
+- `BlogPostArticle.vue` and `ProjectArticle.vue` have a slot for each part. The
+  editors fill them with fields, so the layout is written once.
+- `useBlogPostEditor`, `useProjectEditor` and `useEditorFrame` hold what the
+  console and the live page share.
+
 ## 6. Order of work
 
 1. **Stop the losses.** Leave guard and ⌘S, cover removal only on save, true
@@ -119,6 +130,8 @@ Rules to keep:
    Built on 2026-12-20, with the migration `20261221000000_content_drafts.sql`.
 3. **Edit on the live page.** Projects and posts, using the same editor and
    drafts.
+   Built on 2026-12-20, no database change. The page's links, address and
+   visibility are still edited in the console.
 4. **Lists and home.** One content list with search, filters, inline toggles
    and drag order, the resume screen, ⌘K and a media library.
 

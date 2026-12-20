@@ -91,6 +91,7 @@ rifqi96.github.io/
 - Posts written in the console: rich text with images and code blocks, cover image, tags
 - Drafts, and scheduling: a post with a future date appears by itself at that time
 - AI writer for drafts and rewrites (shared with projects)
+- Signed in as superadmin, "Edit page" on a post or project edits it on the live page; visitors see changes after publishing
 - Public list with a tag filter (`/blog?tag=...`), a page per post with its own SEO metadata and canonical URL, and sitemap entries
 
 ### Margin Calculator

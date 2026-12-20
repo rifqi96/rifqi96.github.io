@@ -3,7 +3,10 @@ import ProjectGallery from "@/domains/home/components/ProjectGallery.vue";
 import { getProjectCoverUrl } from "@/services/project.service";
 import type { ProjectPage } from "@/types/Project";
 
-/** A project as visitors see it: on its page, and in the console's preview */
+/**
+ * A project as visitors see it: on its page, and in the console's preview.
+ * With slots for its parts, so they can be edited in the same place.
+ */
 const props = defineProps<{ project: Omit<ProjectPage, "id"> }>();
 
 const coverUrl = computed(() => getProjectCoverUrl(props.project));
@@ -44,16 +47,26 @@ const hasLink = computed(
       </NuxtLink>
 
       <header class="project-header">
-        <p v-if="meta" class="project-meta rr-mono">{{ meta }}</p>
-        <h1 class="project-title">{{ project.title }}</h1>
-        <p v-if="project.outcome" class="project-outcome">
+        <div v-if="$slots.meta" class="project-meta rr-mono">
+          <slot name="meta" :dates="dates" />
+        </div>
+        <p v-else-if="meta" class="project-meta rr-mono">{{ meta }}</p>
+        <div v-if="$slots.title" class="project-title">
+          <slot name="title" />
+        </div>
+        <h1 v-else class="project-title">{{ project.title }}</h1>
+        <div v-if="$slots.lead" class="project-outcome">
+          <slot name="lead" />
+        </div>
+        <p v-else-if="project.outcome" class="project-outcome">
           {{ project.outcome }}
         </p>
         <p v-else-if="project.description" class="project-outcome">
           {{ project.description }}
         </p>
 
-        <ul v-if="technologies.length" class="project-tags" role="list">
+        <div v-if="$slots.tags" class="project-tags"><slot name="tags" /></div>
+        <ul v-else-if="technologies.length" class="project-tags" role="list">
           <li v-for="tech in technologies" :key="tech" class="rr-tag rr-mono">
             {{ tech }}
           </li>
@@ -90,13 +103,16 @@ const hasLink = computed(
         </div>
       </header>
 
-      <figure v-if="coverUrl" class="project-cover">
-        <img :src="coverUrl" :alt="project.title" />
+      <figure v-if="$slots.cover || coverUrl" class="project-cover">
+        <slot name="cover"><img :src="coverUrl" :alt="project.title" /></slot>
       </figure>
 
       <!-- Written by the site owner in the console editor -->
+      <div v-if="$slots.content" class="project-content">
+        <slot name="content" />
+      </div>
       <div
-        v-if="project.content"
+        v-else-if="project.content"
         class="project-content rr-prose"
         v-html="project.content"
       ></div>
@@ -108,14 +124,19 @@ const hasLink = computed(
       </p>
 
       <section
-        v-if="project.gallery?.length"
+        v-if="$slots.gallery || project.gallery?.length"
         class="project-gallery"
         aria-labelledby="project-gallery-title"
       >
         <h2 id="project-gallery-title" class="project-gallery-title rr-mono">
           Gallery
         </h2>
-        <ProjectGallery :items="project.gallery" :title="project.title" />
+        <slot name="gallery">
+          <ProjectGallery
+            :items="project.gallery ?? []"
+            :title="project.title"
+          />
+        </slot>
       </section>
     </div>
   </article>

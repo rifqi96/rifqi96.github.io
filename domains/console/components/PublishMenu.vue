@@ -12,6 +12,10 @@ const props = defineProps<{
   /** "post", "project", "work experience" */
   noun: string;
   canSchedule?: boolean;
+  /** Short label, where there's little room */
+  compact?: boolean;
+  /** Default: the theme's main colour */
+  buttonColor?: string;
 }>();
 
 const emit = defineEmits<{
@@ -45,7 +49,9 @@ const label = computed(() => {
   if (isUpToDate.value) {
     return props.session.status === "scheduled" ? "Scheduled" : "Published";
   }
-  return props.session.isPublished ? "Publish changes" : "Publish";
+  return props.session.isPublished && !props.compact
+    ? "Publish changes"
+    : "Publish";
 });
 const title = computed(() => {
   if (!props.session.isPublished) return `Publish this ${props.noun}`;
@@ -90,7 +96,7 @@ async function publishNow() {
     <template #activator="{ props: activator }">
       <v-btn
         v-bind="activator"
-        color="primary"
+        :color="buttonColor ?? 'primary'"
         variant="flat"
         size="large"
         :disabled="isUpToDate"

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { blogPostAdapter } from "@/domains/console/adapters/blogPost.adapter";
 import AiRewriteDialog from "@/domains/console/components/AiRewriteDialog.vue";
 import AiWriterPanel from "@/domains/console/components/AiWriterPanel.vue";
 import ContentEditor from "@/domains/console/components/ContentEditor.vue";
@@ -8,12 +7,9 @@ import EditorShell from "@/domains/console/components/EditorShell.vue";
 import InlineField from "@/domains/console/components/InlineField.vue";
 import PreviewDialog from "@/domains/console/components/PreviewDialog.vue";
 import UndoButtons from "@/domains/console/components/UndoButtons.vue";
-import { useAutoSlug } from "@/domains/console/composables/useAutoSlug";
-import { useContentSession } from "@/domains/console/composables/useContentSession";
+import { useBlogPostEditor } from "@/domains/console/composables/useBlogPostEditor";
 import { useKnownTags } from "@/domains/console/composables/useKnownTags";
-import { useTextRewrite } from "@/domains/console/composables/useTextRewrite";
 import BlogPostArticle from "@/domains/home/components/BlogPostArticle.vue";
-import type { DraftResult, WriterContext } from "@/types/Ai";
 
 /** Writing a blog post: the text as readers get it, the rest at the side */
 const props = defineProps<{ id: string | null }>();
@@ -21,18 +17,18 @@ const emit = defineEmits<{
   (event: "created", id: string): void;
 }>();
 
-const session = useContentSession(blogPostAdapter, {
-  id: props.id,
-  onCreated: (id) => emit("created", id),
-});
-const { form, data, media, row, addUpload } = session;
-const state = reactive(session);
+const {
+  session,
+  state,
+  contentEditor,
+  preview,
+  context,
+  insertDraft,
+  rewrite,
+} = useBlogPostEditor({ id: props.id, onCreated: (id) => emit("created", id) });
+const { form, media, row, addUpload } = session;
 
 const knownTags = useKnownTags();
-useAutoSlug(form, {
-  isPublished: () =>
-    state.isPublished || !!row.value?.published_at || !!state.versions.length,
-});
 
 const mainDomain = useRuntimeConfig().public.mainDomain;
 const siteAddress = buildDomainUrl(mainDomain, "/blog/");
@@ -47,37 +43,11 @@ const slugHint = computed(() =>
     : "",
 );
 
-const contentEditor = ref<InstanceType<typeof ContentEditor> | null>(null);
 const focusDescription = () =>
   document.getElementById("field-description")?.focus();
 
-// Preview
-
 const previewOpen = ref(false);
-const preview = computed(() => ({
-  ...data.value,
-  title: data.value.title || "Untitled",
-  published_at: data.value.published_at ?? new Date().toISOString(),
-  media: data.value.media_id ? media.value[data.value.media_id] : null,
-}));
-
-// AI writer
-
-/** Facts from the form the AI may use */
-const context = computed<WriterContext>(() => ({
-  subject: "post",
-  facts: {
-    title: form.value.title,
-    tags: form.value.tags,
-    description: form.value.description || undefined,
-  },
-}));
 const writerOpen = ref(false);
-
-function insertDraft(result: DraftResult) {
-  if (result.description) form.value.description = result.description;
-  if (result.content) form.value.content = result.content;
-}
 
 const {
   descriptionRange,
@@ -87,7 +57,7 @@ const {
   rewriteDescription,
   rewriteContent,
   applyRewrite,
-} = useTextRewrite(form, contentEditor);
+} = rewrite;
 </script>
 
 <template>

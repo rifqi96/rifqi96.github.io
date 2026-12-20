@@ -2,11 +2,16 @@
 import type { RouteLocationRaw } from "vue-router";
 import { useDisplay } from "vuetify";
 import ConfirmDialog from "@/domains/console/components/ConfirmDialog.vue";
+import ConflictAlert from "@/domains/console/components/ConflictAlert.vue";
 import PublishMenu from "@/domains/console/components/PublishMenu.vue";
 import StatusChip from "@/domains/console/components/StatusChip.vue";
 import type { ContentSession } from "@/domains/console/composables/useContentSession";
+import {
+  goToField,
+  useEditorFrame,
+} from "@/domains/console/composables/useEditorFrame";
 import type { ContentVersion } from "@/types/Content";
-import { formatDateTime, formatTime } from "@/utils/date.util";
+import { formatDateTime } from "@/utils/date.util";
 
 /**
  * Frame of every editor: the bar with the state, the publish button and the
@@ -42,102 +47,18 @@ useHead({
 // Open next to the text on a wide screen, over it on a smaller one
 const detailsOpen = ref<boolean | null>(null);
 
-const justPublished = ref(false);
-watch(
-  () => props.session.isDirty,
-  (isDirty) => {
-    if (isDirty) justPublished.value = false;
-  },
+const { saveStatus, justPublished, leaveOpen, answerLeave } = useEditorFrame(
+  props.session,
 );
-
-const saveStatus = computed(() => {
-  const { saveState, isDirty, savedAt, hasDraft } = props.session;
-  if (saveState === "error") return "Not saved yet. Trying again…";
-  if (saveState === "conflict") return "Not saved";
-  if (saveState === "saving" || isDirty) return "Saving…";
-  if (justPublished.value) {
-    return props.session.status === "scheduled"
-      ? "Scheduled"
-      : "Published. It's on the site.";
-  }
-  return hasDraft && savedAt ? `Draft saved ${formatTime(savedAt)}` : "";
-});
 
 /** Go to the field a check is about, in the text or the side panel */
 async function goTo(field: string) {
   const element = document.getElementById(`field-${field}`);
-  if (!element) return;
-  if (element.closest(".v-navigation-drawer")) detailsOpen.value = true;
-  await nextTick();
-  const target =
-    element.querySelector<HTMLElement>("[contenteditable], input, button") ??
-    element;
-  target.focus();
-  target.scrollIntoView({ block: "center" });
+  if (element?.closest(".v-navigation-drawer")) detailsOpen.value = true;
+  await goToField(field);
 }
-
-// Saving happens by itself; the shortcut is there for the habit
-
-function onKeydown(event: KeyboardEvent) {
-  const isSave =
-    (event.metaKey || event.ctrlKey) &&
-    !event.shiftKey &&
-    !event.altKey &&
-    event.key.toLowerCase() === "s";
-  if (!isSave) return;
-  event.preventDefault();
-  props.session.flush();
-}
-
-/** Closing or reloading the tab: the browser shows its own question */
-function onBeforeUnload(event: BeforeUnloadEvent) {
-  if (props.session.isDirty) event.preventDefault();
-}
-
-/** Switching apps on a phone may end the page without another event */
-function onVisibilityChange() {
-  if (document.visibilityState === "hidden") props.session.flush();
-}
-
-onMounted(() => {
-  window.addEventListener("keydown", onKeydown);
-  window.addEventListener("beforeunload", onBeforeUnload);
-  document.addEventListener("visibilitychange", onVisibilityChange);
-});
-onBeforeUnmount(() => {
-  window.removeEventListener("keydown", onKeydown);
-  window.removeEventListener("beforeunload", onBeforeUnload);
-  document.removeEventListener("visibilitychange", onVisibilityChange);
-});
-
-// Going to another page of the console: save first, ask only if that fails
 
 const router = useRouter();
-const leaveOpen = ref(false);
-let resolveLeave: ((leave: boolean) => void) | null = null;
-
-function answerLeave(leave: boolean) {
-  leaveOpen.value = false;
-  resolveLeave?.(leave);
-  resolveLeave = null;
-}
-watch(leaveOpen, (isOpen) => {
-  if (!isOpen) answerLeave(false);
-});
-
-const removeGuard = router.beforeEach(async (to) => {
-  // A new item only got its address
-  if (props.session.id && to.params.id === props.session.id) return true;
-  if (props.session.saveState !== "conflict" && (await props.session.close())) {
-    return true;
-  }
-  resolveLeave?.(false);
-  leaveOpen.value = true;
-  return new Promise<boolean>((resolve) => {
-    resolveLeave = resolve;
-  });
-});
-onBeforeUnmount(removeGuard);
 
 // Other actions
 
@@ -322,24 +243,7 @@ async function restore(version: ContentVersion) {
         </div>
       </header>
 
-      <v-alert
-        v-if="session.saveState === 'conflict'"
-        type="warning"
-        variant="tonal"
-        class="editor-alert"
-        role="alert"
-      >
-        This draft was changed in another tab or on another device. Which one do
-        you want to keep?
-        <div class="d-flex flex-wrap ga-2 mt-3">
-          <v-btn variant="flat" color="primary" @click="session.keepMine()">
-            Keep what's here
-          </v-btn>
-          <v-btn variant="outlined" @click="session.load()">
-            Load the other one
-          </v-btn>
-        </div>
-      </v-alert>
+      <ConflictAlert :session="session" class="editor-alert" />
       <v-alert
         v-if="actionError"
         type="error"

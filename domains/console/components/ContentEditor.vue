@@ -625,23 +625,25 @@ defineExpose({
         </v-card>
       </BubbleMenu>
 
-      <!-- Next to an empty line -->
-      <FloatingMenu
-        v-if="!isPhone"
-        :editor="editor"
-        :tippy-options="{ placement: 'left', duration: 100 }"
-      >
-        <button
-          type="button"
-          class="add-block"
-          title="Add a block"
-          aria-label="Add a block"
-          @mousedown.prevent
-          @click="openBlocks"
+      <!-- Next to an empty line. The menu takes itself out of the page while
+           it's hidden; the box around it stays, so it can be swapped out. -->
+      <div v-if="!isPhone">
+        <FloatingMenu
+          :editor="editor"
+          :tippy-options="{ placement: 'left', duration: 100 }"
         >
-          <v-icon icon="mdi-plus" size="20" />
-        </button>
-      </FloatingMenu>
+          <button
+            type="button"
+            class="add-block"
+            title="Add a block"
+            aria-label="Add a block"
+            @mousedown.prevent
+            @click="openBlocks"
+          >
+            <v-icon icon="mdi-plus" size="20" />
+          </button>
+        </FloatingMenu>
+      </div>
     </template>
 
     <EditorContent :editor="editor" class="content-body rr-prose" />
@@ -783,13 +785,15 @@ defineExpose({
 }
 
 .content-body :deep(img.ProseMirror-selectednode) {
-  outline: 2px solid #0b7a72;
+  outline: 2px solid var(--rr-accent, #0b7a72);
   outline-offset: 2px;
 }
 
 .text-menu {
   display: flex;
   overflow: hidden;
+  /* An edge, for the site's dark theme */
+  border: 1px solid #33383e;
   border-radius: 6px;
   background: #111418;
   color: #fff;
@@ -843,8 +847,8 @@ defineExpose({
 
 .add-block:hover,
 .add-block:focus-visible {
-  border-color: #0b7a72;
-  color: #0b7a72;
+  border-color: var(--rr-accent, #0b7a72);
+  color: var(--rr-accent, #0b7a72);
 }
 
 .slash-menu {
@@ -898,7 +902,7 @@ defineExpose({
   padding: 6px 12px;
   padding-bottom: max(6px, env(safe-area-inset-bottom));
   border-top: 1px solid rgba(var(--v-border-color), var(--v-border-opacity));
-  background: #f7f7f5;
+  background: var(--rr-raised, #f7f7f5);
 }
 
 .phone-bar :deep(button) {
@@ -911,13 +915,13 @@ defineExpose({
 }
 
 .phone-bar :deep(button[aria-pressed="true"]) {
-  background: rgba(11, 122, 114, 0.14);
-  color: #0b7a72;
+  background: var(--rr-accent-soft, rgba(11, 122, 114, 0.14));
+  color: var(--rr-accent, #0b7a72);
 }
 
 .phone-bar .phone-add {
-  background: #111418;
-  color: #fff;
+  background: var(--rr-text, #111418);
+  color: var(--rr-bg, #fff);
 }
 
 .phone-link {
@@ -925,6 +929,6 @@ defineExpose({
 }
 
 .phone-link :deep(.link-input::placeholder) {
-  color: #50565c;
+  color: var(--rr-muted, #50565c);
 }
 </style>

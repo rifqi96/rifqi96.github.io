@@ -7,12 +7,27 @@ import vuetify, { transformAssetUrls } from "vite-plugin-vuetify";
 // writer stops itself a little earlier and says why.
 const FUNCTION_MAX_SECONDS = 60;
 
+/** Where the editors of the live pages are, loaded when editing starts */
+const LIVE_EDITOR_FOLDER = "domains/console/components/live/";
+
 export default defineNuxtConfig({
   // Enable SSR for better SEO
   ssr: true,
 
   nitro: {
     vercel: { functions: { maxDuration: FUNCTION_MAX_SECONDS } },
+  },
+
+  hooks: {
+    // Pages tell browsers to fetch the parts they may load later. Visitors
+    // never edit: leave the editor of the live pages out of that.
+    "build:manifest": (manifest) => {
+      for (const item of Object.values(manifest)) {
+        item.dynamicImports = item.dynamicImports?.filter(
+          (file) => !file.includes(LIVE_EDITOR_FOLDER),
+        );
+      }
+    },
   },
 
   // Runtime config

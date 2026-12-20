@@ -11,7 +11,8 @@ const props = withDefaults(
     hint?: string;
     /** Suggested length: shown as a count, not enforced */
     counter?: number;
-    look?: "title" | "lead" | "meta";
+    /** "page": as the page around it sets the text (on the live page) */
+    look?: "title" | "lead" | "meta" | "page";
     /** Enter goes on to the next field instead of adding a line */
     singleLine?: boolean;
   }>(),
@@ -26,10 +27,9 @@ const emit = defineEmits<{
 defineOptions({ inheritAttrs: false });
 
 const caption = computed(() => {
-  const label = props.counter
+  return props.counter
     ? `${props.label}, ${text.value.length} of ${props.counter} characters`
     : props.label;
-  return props.hint ? `${label}. ${props.hint}` : label;
 });
 
 function onInput(event: Event) {
@@ -62,7 +62,7 @@ function onEnter(event: KeyboardEvent) {
       ></textarea>
     </div>
     <p :id="`${id}-caption`" class="inline-caption">
-      {{ caption }}
+      {{ caption }}<span v-if="hint" class="inline-hint">. {{ hint }}</span>
       <slot name="caption" />
     </p>
   </div>
@@ -114,7 +114,7 @@ function onEnter(event: KeyboardEvent) {
 }
 
 .inline-grow textarea:focus {
-  border-color: #0b7a72;
+  border-color: var(--rr-accent, #0b7a72);
 }
 
 .inline-caption {
@@ -155,5 +155,43 @@ function onEnter(event: KeyboardEvent) {
   font-size: 1rem;
   line-height: 1.5;
   color: #0b7a72;
+}
+
+/* The text stays exactly where it is without the field */
+.is-page {
+  position: relative;
+  margin: -5px -9px;
+}
+
+.is-page .inline-grow textarea:not(:focus) {
+  border-style: dashed;
+  border-color: var(--live-line);
+}
+
+.is-page .inline-caption {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: 100%;
+  visibility: hidden;
+  background: var(--rr-bg);
+  font-family: var(--rr-font-sans);
+  font-weight: 400;
+  line-height: 1.4;
+  letter-spacing: normal;
+  color: var(--rr-muted);
+}
+
+.is-page:focus-within .inline-caption {
+  visibility: visible;
+}
+
+/* One line, so it doesn't cover what's below */
+@media (max-width: 600px) {
+  .is-page .inline-hint {
+    display: none;
+  }
 }
 </style>

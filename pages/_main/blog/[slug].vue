@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BlogPostArticle from "@/domains/home/components/BlogPostArticle.vue";
+import EditablePage from "@/domains/home/components/EditablePage.vue";
 import { blogPostService, getPostCoverUrl } from "@/services/blogPost.service";
 
 // A blog post: only when it's published and its date has passed
@@ -7,7 +8,11 @@ import { blogPostService, getPostCoverUrl } from "@/services/blogPost.service";
 const route = useRoute();
 const slug = String(route.params.slug);
 
-const { data: post, error } = await useAsyncData(`blog-post-${slug}`, () =>
+const {
+  data: post,
+  error,
+  refresh,
+} = await useAsyncData(`blog-post-${slug}`, () =>
   blogPostService.getPostBySlug(slug),
 );
 
@@ -50,8 +55,19 @@ useSeoMeta({
   twitterCard: "summary_large_image",
 });
 useHead({ link: [{ rel: "canonical", href: pageUrl }] });
+
+const loadEditor = () =>
+  import("@/domains/console/components/live/BlogPostLiveEditor.vue");
 </script>
 
 <template>
-  <BlogPostArticle v-if="post" :post="post" />
+  <EditablePage
+    v-if="post"
+    :id="post.id"
+    :load="loadEditor"
+    :refresh="refresh"
+    list-path="/blog"
+  >
+    <BlogPostArticle :post="post" />
+  </EditablePage>
 </template>
