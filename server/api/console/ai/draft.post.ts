@@ -9,6 +9,7 @@ import { readPartialJsonString } from "~/server/utils/ai/partialJson";
 import {
   draftFormat,
   draftMessages,
+  DRAFT_MAX_TOKENS,
   rewriteFormat,
   rewriteMessages,
 } from "~/server/utils/ai/prompts";
@@ -20,7 +21,7 @@ import {
 
 const text = (max: number) => z.string().max(max).optional();
 
-const Facts = z.object({
+const ProjectFacts = z.object({
   title: text(300),
   technologies: z.array(z.string().max(100)).max(50).optional(),
   link: text(500),
@@ -31,33 +32,56 @@ const Facts = z.object({
   outcome: text(500),
 });
 
-const Request = z.discriminatedUnion("kind", [
-  z.object({
-    kind: z.literal("draft"),
-    brief: z.object({
-      summary: text(4000),
-      problem: text(4000),
-      role: text(4000),
-      decisions: text(4000),
-      results: text(4000),
-      notes: text(4000),
-    }),
-    facts: Facts,
-    target: z.enum(["description", "content", "both"]),
-    mode: z.enum(["fill", "rewrite"]),
-    existing: z
-      .object({ description: text(2000), content: text(60_000) })
-      .optional(),
-  }),
-  z.object({
-    kind: z.literal("rewrite"),
-    field: z.enum(["description", "content"]),
-    text: z.string().min(1).max(20_000),
-    before: text(2000),
-    after: text(2000),
-    instruction: text(500),
-    facts: Facts,
-  }),
+const PostFacts = z.object({
+  title: text(300),
+  tags: z.array(z.string().max(100)).max(50).optional(),
+  description: text(2000),
+});
+
+const ProjectBrief = z.object({
+  summary: text(4000),
+  problem: text(4000),
+  role: text(4000),
+  decisions: text(4000),
+  results: text(4000),
+  notes: text(4000),
+});
+
+const PostBrief = z.object({
+  topic: text(4000),
+  audience: text(4000),
+  points: text(8000),
+  experience: text(8000),
+  takeaway: text(4000),
+  notes: text(4000),
+});
+
+const Draft = z.object({
+  kind: z.literal("draft"),
+  target: z.enum(["description", "content", "both"]),
+  mode: z.enum(["fill", "rewrite"]),
+  existing: z
+    .object({ description: text(2000), content: text(60_000) })
+    .optional(),
+});
+
+const Rewrite = z.object({
+  kind: z.literal("rewrite"),
+  field: z.enum(["description", "content"]),
+  text: z.string().min(1).max(20_000),
+  before: text(2000),
+  after: text(2000),
+  instruction: text(500),
+});
+
+const project = { subject: z.literal("project"), facts: ProjectFacts };
+const post = { subject: z.literal("post"), facts: PostFacts };
+
+const Request = z.union([
+  Draft.extend({ ...project, brief: ProjectBrief }),
+  Draft.extend({ ...post, brief: PostBrief }),
+  Rewrite.extend(project),
+  Rewrite.extend(post),
 ]);
 
 /** What the model returns, before cleaning */
@@ -71,7 +95,7 @@ const Answer = z.object({
 const PROGRESS_INTERVAL_MS = 120;
 
 /**
- * Write or rewrite a project's description and detail content with
+ * Write or rewrite the description and content of a project or blog post with
  * OpenRouter, streamed to the console as server-sent events: `start`, then
  * `progress` (the text of a field so far), then `done` with the validated
  * and sanitised result, or `error`. Nothing is saved here.
@@ -153,7 +177,8 @@ export default defineEventHandler(async (event) => {
         apiKey,
         model,
         signal: abort.signal,
-        maxTokens: request.kind === "rewrite" ? 1500 : 3000,
+        maxTokens:
+          request.kind === "rewrite" ? 1500 : DRAFT_MAX_TOKENS[request.subject],
         ...(request.kind === "draft"
           ? { messages: draftMessages(request), format: draftFormat(request) }
           : { messages: rewriteMessages(request), format: rewriteFormat }),
@@ -187,12 +212,19 @@ export default defineEventHandler(async (event) => {
         result.description = cleanDescription(answer.description);
       }
       if (answer.content !== undefined && fields.includes("content")) {
-        result.content = sanitizeContentHtml(answer.content);
+        result.content = sanitizeContentHtml(answer.content, {
+          subject: request.subject,
+          // A rewrite keeps the images that are already in the text
+          imagesFrom:
+            request.kind === "draft" ? request.existing?.content : undefined,
+        });
       }
       if (answer.replacement !== undefined) {
         result.replacement =
           request.kind === "rewrite" && request.field === "content"
-            ? sanitizeContentHtml(answer.replacement)
+            ? sanitizeContentHtml(answer.replacement, {
+                subject: request.subject,
+              })
             : cleanDescription(answer.replacement);
       }
 
@@ -206,7 +238,7 @@ export default defineEventHandler(async (event) => {
           code: "timeout",
           message: `Stopped after ${Math.round(
             aiTimeLimitMs() / 1000,
-          )} seconds, the longest the server allows. Try a faster model, or write the description and the write-up one at a time.`,
+          )} seconds, the longest the server allows. Try a faster model, or write the description and the long text one at a time.`,
         });
         return;
       }

@@ -1,5 +1,4 @@
 import type { RouteRecordRaw } from "vue-router";
-import { UserRole } from "@/types/User";
 
 const routes: RouteRecordRaw[] = [
   {
@@ -9,6 +8,7 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: "Blog",
       middleware: [],
+      layout: "default",
     },
   },
   {
@@ -18,6 +18,7 @@ const routes: RouteRecordRaw[] = [
     meta: {
       title: "Blog Post",
       middleware: [],
+      layout: "default",
     },
   },
 ];

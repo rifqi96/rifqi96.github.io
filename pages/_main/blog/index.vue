@@ -1,121 +1,149 @@
 <script setup lang="ts">
+import BlogPostRow from "@/domains/blog/components/BlogPostRow.vue";
 import { blogPostService } from "@/services/blogPost.service";
-import type { BlogPost } from "@/types/BlogPost";
-import { mediaService } from "@/services/media.service";
 
-// Blog listing page
+const route = useRoute();
 
-// SEO metadata
-useHead({
-  title: "Blog",
-  meta: [
-    {
-      name: "description",
-      content:
-        "Software engineering insights, web development tips, and technology articles by Rifqi Ruhyattamam",
-    },
-  ],
-});
+const {
+  data: posts,
+  error,
+  refresh,
+} = await useAsyncData("blog-posts", () => blogPostService.getLivePosts());
 
-// Fetch all published blog posts
-const { data: posts } = await useAsyncData<BlogPost[]>("blog-posts", () =>
-  blogPostService.getAllPublishedPosts(),
+const tags = computed(() =>
+  [...new Set((posts.value ?? []).flatMap((post) => post.tags ?? []))].sort(
+    (a, b) => a.localeCompare(b),
+  ),
 );
 
-// Format date
-const formatDate = (dateString: string) => {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(date);
-};
+// The filter lives in the address: /blog?tag=vue
+const activeTag = computed(() => {
+  const value = route.query.tag;
+  return (Array.isArray(value) ? value[0] : value) || "";
+});
+const visiblePosts = computed(() =>
+  (posts.value ?? []).filter(
+    (post) => !activeTag.value || post.tags?.includes(activeTag.value),
+  ),
+);
 
-// Get image URL
-const getImageUrl = (post: BlogPost) => {
-  if (post.media) {
-    return mediaService.getPublicUrl(post.media);
-  }
-  return post.image_url || "";
-};
+/** Choosing the active tag again shows every post */
+const tagLink = (tag: string) => ({
+  path: "/blog",
+  query: tag === activeTag.value ? {} : { tag },
+});
+
+const description =
+  "Notes by Rifqi Ruhyattamam on building software: web development, architecture and the tools behind it.";
+const pageUrl = buildDomainUrl(useRuntimeConfig().public.mainDomain, "/blog");
+
+useSeoMeta({
+  title: "Blog",
+  description,
+  ogTitle: "Blog",
+  ogDescription: description,
+  ogUrl: pageUrl,
+});
+// Filtered lists are the same page to search engines
+useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 </script>
 
 <template>
-  <v-container>
-    <v-row>
-      <v-col cols="12">
-        <h1 class="text-h3 mb-6">Blog</h1>
-        <p class="text-subtitle-1 mb-8">
-          Thoughts, insights and ideas about software engineering, web
-          development and technology
+  <div class="blog-page" data-spotlight="dots">
+    <div class="rr-container">
+      <header class="blog-header">
+        <h1 class="blog-title">Blog</h1>
+        <p class="blog-intro">
+          Notes on building software: what I tried, what worked and what I'd do
+          differently.
         </p>
-      </v-col>
-    </v-row>
+      </header>
 
-    <v-row v-if="posts && posts.length">
-      <v-col v-for="post in posts" :key="post.id" cols="12" md="6" class="mb-6">
-        <v-card class="h-100" :to="`/blog/${post.slug}`">
-          <v-img
-            v-if="getImageUrl(post)"
-            :src="getImageUrl(post)"
-            height="200"
-            cover
-          ></v-img>
-          <v-card-title class="text-h5">{{ post.title }}</v-card-title>
-          <v-card-subtitle>
-            {{ formatDate(post.published_at || post.created_at) }}
-            <span v-if="post.author" class="ml-2"
-              >by {{ post.author.email }}</span
-            >
-          </v-card-subtitle>
-          <v-card-text class="pb-2">
-            <p>{{ post.description }}</p>
+      <div v-if="error" class="blog-message">
+        <p>The posts couldn't be loaded.</p>
+        <v-btn variant="outlined" @click="refresh()">Try again</v-btn>
+      </div>
 
-            <div class="mt-2">
-              <v-chip
-                v-for="tag in post.tags"
-                :key="tag"
-                size="small"
-                class="mr-2 mb-2"
-                color="primary"
-                variant="outlined"
-              >
-                {{ tag }}
-              </v-chip>
-            </div>
-          </v-card-text>
-          <v-card-actions>
-            <v-btn color="primary" :to="`/blog/${post.slug}`" variant="text">
-              Read More
-            </v-btn>
-          </v-card-actions>
-        </v-card>
-      </v-col>
-    </v-row>
+      <p v-else-if="!posts?.length" class="blog-message">
+        Nothing published yet. Check back soon.
+      </p>
 
-    <v-row v-else>
-      <v-col cols="12" class="text-center">
-        <p>No blog posts found.</p>
-      </v-col>
-    </v-row>
-  </v-container>
+      <template v-else>
+        <nav v-if="tags.length" class="blog-filter" aria-label="Filter by tag">
+          <NuxtLink
+            v-for="tag in tags"
+            :key="tag"
+            :to="tagLink(tag)"
+            :class="['rr-tag rr-mono', { 'is-active': tag === activeTag }]"
+            :aria-current="tag === activeTag ? 'true' : undefined"
+          >
+            {{ tag }}
+          </NuxtLink>
+        </nav>
+
+        <div v-if="!visiblePosts.length" class="blog-message">
+          <p>No posts tagged "{{ activeTag }}".</p>
+          <v-btn variant="outlined" to="/blog">Show all posts</v-btn>
+        </div>
+        <BlogPostRow v-for="post in visiblePosts" :key="post.id" :post="post" />
+      </template>
+    </div>
+  </div>
 </template>
 
 <style scoped>
-.v-card {
-  transition:
-    transform 0.3s ease,
-    box-shadow 0.3s ease;
+.blog-page {
+  padding: var(--rr-space-12) 0 var(--rr-space-16);
 }
 
-.v-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0px 10px 20px rgba(0, 0, 0, 0.1) !important;
+.blog-header {
+  padding-bottom: var(--rr-space-6);
+  border-bottom: 1px solid var(--rr-rule);
 }
 
-.v-card-title {
-  line-height: 1.4;
+.blog-title {
+  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--rr-text);
+  margin-bottom: var(--rr-space-2);
+}
+
+.blog-intro {
+  max-width: 52ch;
+  font-size: 1.125rem;
+  color: var(--rr-muted);
+}
+
+.blog-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: var(--rr-space-4);
+}
+
+.blog-filter .rr-tag {
+  text-decoration: none;
+}
+
+.blog-filter .rr-tag:hover {
+  color: var(--rr-text);
+  border-color: var(--rr-muted);
+}
+
+.blog-message {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--rr-space-4);
+  padding: var(--rr-space-8) 0;
+  color: var(--rr-muted);
+}
+
+@media (max-width: 600px) {
+  .blog-page {
+    padding: var(--rr-space-8) 0 var(--rr-space-12);
+  }
 }
 </style>

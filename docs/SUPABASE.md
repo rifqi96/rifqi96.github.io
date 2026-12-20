@@ -58,20 +58,24 @@ These roles drive the logic behind row-level security policies, granting `supera
 **Key Columns**:
 
 - `id` (UUID PK)
-- `title`, `content`, `excerpt` (TEXT)
-- `slug` (TEXT, unique URL identifier)
-- `featured_image` (TEXT)
+- `title`, `description`, `content` (TEXT; `content` is HTML from the console editor)
+- `slug` (TEXT, unique, lowercase words joined by single dashes: the page is `/blog/<slug>`)
+- `image_url` (TEXT) or `media_id` (UUID, references `media.id`): the cover image
 - `tags` (TEXT[])
-- `is_published` (BOOLEAN)
-- `published_at` (TIMESTAMP)
+- `is_published` (BOOLEAN) and `published_at` (TIMESTAMP, required once published): a post dated in the future is scheduled
+- `order` (INTEGER): position in the list; posts in the same place are sorted newest first
+- `ai_brief` (JSONB): answers given to the AI writer, not readable by `anon`
 - `author_id` (UUID, references `profiles.id`)
-- `created_at`, `updated_at` (timestamps)
+- `created_at`, `updated_at` (timestamps; `updated_at` follows changes to the post itself, not reordering)
+- `excerpt`, `content_blocks`: from the first editor, no longer used
 
 **RLS Policies**:
 
-- **Public Read**: Anyone can read posts where `is_published = true`.
+- **Public Read**: Anyone can read posts where `is_published = true` and `published_at` has passed.
 - **Author Policies**: Authors (matching `author_id`) can update or delete their own posts.
 - **Superadmin**: Has full CRUD access.
+
+**Column privileges**: `anon` is granted `SELECT` on named columns only. A new column the public site reads has to be added to that grant.
 
 ### 3.3 `work_experiences`
 

@@ -318,24 +318,74 @@ async function main() {
     .insert(experiences);
   if (experienceError) fail("work experiences", experienceError);
 
-  // One published blog post
-  const { error: blogError } = await supabase.from("blog_posts").upsert(
+  // Blog posts in each state (cleared and recreated)
+  await supabase.from("blog_posts").delete().ilike("title", "[Seed]%");
+  const day = 24 * 60 * 60 * 1000;
+  const daysFromNow = (days: number) =>
+    new Date(Date.now() + days * day).toISOString();
+  const posts: Array<{ title: string } & Record<string, unknown>> = [
     {
-      slug: "seed-hello-world",
+      title: "[Seed] Row level security, tested as a visitor",
+      slug: "seed-row-level-security",
+      description:
+        "Policies look right until you read the table as someone else. A short routine that catches the mistakes.",
+      tags: ["supabase", "postgres"],
+      is_published: true,
+      published_at: daysFromNow(-3),
+      content: [
+        "<p>A policy that reads well can still return too much. The quickest check is to <strong>query as the visitor</strong>.</p>",
+        "<h2>Read the table as anon</h2>",
+        "<p>Switch the role for one transaction:</p>",
+        "<pre><code>begin;\nset local role anon;\nselect id, title from blog_posts;\nrollback;</code></pre>",
+        "<h2>What to look for</h2>",
+        "<ul><li>Drafts and scheduled posts.</li><li>Columns with <code>private</code> notes.</li></ul>",
+        '<blockquote><p>Seed content for local testing. <a href="https://example.com">Example link</a>.</p></blockquote>',
+      ].join(""),
+    },
+    {
       title: "[Seed] Hello, world",
-      description: "A sample post for local testing.",
-      excerpt: "A sample post for local testing.",
-      content:
-        "<h2>Sample post</h2><p>This post exists only in the local database.</p><ul><li>One</li><li>Two</li></ul>",
-      content_blocks: [],
+      slug: "seed-hello-world",
+      description: "A sample post without a cover image.",
       tags: ["testing"],
       is_published: true,
-      published_at: new Date().toISOString(),
-      author_id: ownerId,
+      published_at: daysFromNow(-30),
+      content:
+        "<h2>Sample post</h2><p>This post exists only in the local database.</p><ul><li>One</li><li>Two</li></ul>",
     },
-    { onConflict: "slug" },
+    {
+      title: "[Seed] Scheduled post",
+      slug: "seed-scheduled",
+      description: "Dated in the future: must not appear on the public site.",
+      tags: ["testing", "scheduled"],
+      is_published: true,
+      published_at: daysFromNow(30),
+      content: "<p>Not live yet.</p>",
+    },
+    {
+      title: "[Seed] Draft post",
+      slug: "seed-draft",
+      description: "Unpublished: must not appear on the public site.",
+      tags: ["draft"],
+      is_published: false,
+      content: "<p>Work in progress.</p>",
+      ai_brief: { topic: "Private notes: must not reach visitors." },
+    },
+  ];
+  const coverId = await ensureMedia(
+    "seed/post-1.svg",
+    coverSvg("Row level security", 200),
+    "image/svg+xml",
+    ownerId,
   );
-  if (blogError) fail("blog post", blogError);
+  for (const [index, post] of posts.entries()) {
+    const { error: postError } = await supabase.from("blog_posts").insert({
+      ...post,
+      media_id: index === 0 ? coverId : null,
+      author_id: ownerId,
+      order: index + 1,
+    });
+    if (postError) fail(`post ${post.title}`, postError);
+  }
 
   console.log("Local seed complete. Test accounts:");
   for (const user of TEST_USERS) {

@@ -1,11 +1,41 @@
 import sanitizeHtml from "sanitize-html";
+import type { WriterSubject } from "@/types/Ai";
 import { CONTENT_TAGS, DESCRIPTION_MAX } from "./prompts";
 
-/** Keep only the tags and links the detail page supports */
-export function sanitizeContentHtml(html: string): string {
+/** The `src` of every image in some HTML */
+function imageSources(html: string): Set<string> {
+  const sources = new Set<string>();
+  sanitizeHtml(html, {
+    allowedTags: ["img"],
+    allowedAttributes: { img: ["src"] },
+    exclusiveFilter: ({ tag, attribs }) => {
+      if (tag === "img" && attribs.src) sources.add(attribs.src);
+      return false;
+    },
+  });
+  return sources;
+}
+
+/**
+ * Keep only the tags and links the page supports. Images are removed, except
+ * those that are also in `imagesFrom` (the text being rewritten).
+ */
+export function sanitizeContentHtml(
+  html: string,
+  options: { subject: WriterSubject; imagesFrom?: string },
+): string {
+  const images = imageSources(options.imagesFrom ?? "");
   return sanitizeHtml(html, {
-    allowedTags: CONTENT_TAGS,
-    allowedAttributes: { a: ["href", "rel", "target"] },
+    allowedTags: [
+      ...CONTENT_TAGS[options.subject],
+      ...(images.size ? ["img"] : []),
+    ],
+    allowedAttributes: {
+      a: ["href", "rel", "target"],
+      img: ["src", "alt"],
+    },
+    exclusiveFilter: ({ tag, attribs }) =>
+      tag === "img" && !images.has(attribs.src),
     allowedSchemes: ["http", "https", "mailto"],
     transformTags: {
       a: sanitizeHtml.simpleTransform("a", {

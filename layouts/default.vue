@@ -164,6 +164,13 @@ onUnmounted(() => {
             >Projects</CrossDomainButton
           >
           <CrossDomainButton
+            to="/blog"
+            className="nav-btn"
+            variant="text"
+            size="small"
+            >Blog</CrossDomainButton
+          >
+          <CrossDomainButton
             v-if="isAuthenticated"
             :to="consoleUrl"
             :external="true"
@@ -211,6 +218,13 @@ onUnmounted(() => {
             <v-icon size="small">mdi-folder-multiple</v-icon>
           </template>
           <v-list-item-title>Projects</v-list-item-title>
+        </v-list-item>
+
+        <v-list-item to="/blog" class="nav-item">
+          <template v-slot:prepend>
+            <v-icon size="small">mdi-post-outline</v-icon>
+          </template>
+          <v-list-item-title>Blog</v-list-item-title>
         </v-list-item>
 
         <v-list-item v-if="isAuthenticated" :href="consoleUrl" class="nav-item">
@@ -265,6 +279,9 @@ onUnmounted(() => {
               <CrossDomainLink to="/" class="footer-link">Home</CrossDomainLink>
               <CrossDomainLink to="/projects" class="footer-link"
                 >Projects</CrossDomainLink
+              >
+              <CrossDomainLink to="/blog" class="footer-link"
+                >Blog</CrossDomainLink
               >
               <CrossDomainLink
                 v-if="isAuthenticated"

@@ -642,6 +642,35 @@ From the design review after Phase 1 (A–C were built with Phase 1):
 - A technology keeps the same palette colour in every chart
   (`technologyColorSlot` in `utils/technology.util.ts`).
 
+### Blog — as built (2026-12-20)
+
+The blog predated the project pages and had drifted from them. It now follows
+the same flow:
+
+- **Migration** `20261220000000_blog_publishing.sql`: `ai_brief`, slug format
+  check, `published_at` required once published, one public-read policy that
+  also checks the date, `ai_brief` hidden from `anon` by column grants, and an
+  `updated_at` trigger.
+- **Console:** `BlogPostForm.vue` shared by new and edit (address follows the
+  title until edited, checked for duplicates; tags; description; cover;
+  publish switch and date). Saving stays on the page. The list shows Draft /
+  Scheduled / Live and links live posts to the public site.
+- **Shared with projects:** `ProjectContentEditor.vue` became
+  `ContentEditor.vue` (posts add images and code blocks), the cover card is
+  `CoverImageCard.vue`, "Rewrite selection" is `useTextRewrite.ts`, and
+  `useProjectWriter.ts` became `useAiWriter.ts`.
+- **AI writer:** `POST /api/console/ai/project-draft` became
+  `POST /api/console/ai/draft`, with a `subject` (`project` or `post`) that
+  picks the questions, prompt and allowed tags. A draft can keep images that
+  are already in the post but not add any.
+- **Public:** `/blog` (list, `?tag=` filter) and `/blog/:slug` in the
+  redesign's style, linked from the navigation, drawer and footer. Scheduled
+  posts are left out of the list, the page and the sitemap until their date.
+- **Removed:** the old block editor (`components/Editor`), with its global
+  stylesheet, icons and TipTap packages.
+- **Production:** apply the migration (`npx supabase db push`) before
+  deploying.
+
 ## Verification checklist per phase
 
 - `yarn typecheck`, `yarn lint`, `yarn build` pass.

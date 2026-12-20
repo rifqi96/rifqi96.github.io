@@ -1,160 +1,178 @@
 <script setup lang="ts">
-import { blogPostService } from "@/services/blogPost.service";
-import type { BlogPost } from "@/types/BlogPost";
-import { mediaService } from "@/services/media.service";
+import { blogPostService, getPostCoverUrl } from "@/services/blogPost.service";
+import { formatPostDate } from "@/utils/blogPost.util";
 
-// Dynamic route for blog posts
+// A blog post: only when it's published and its date has passed
 
 const route = useRoute();
-const slug = route.params.slug as string;
+const slug = String(route.params.slug);
 
-// Get blog post by slug
-const { data: post } = await useAsyncData<BlogPost>(`blog-post-${slug}`, () =>
+const { data: post, error } = await useAsyncData(`blog-post-${slug}`, () =>
   blogPostService.getPostBySlug(slug),
 );
 
-// Handle missing content
+// A failed request isn't a missing post: search engines drop pages on a 404
+if (error.value) {
+  throw createError({
+    statusCode: 500,
+    statusMessage: "The post couldn't be loaded",
+    fatal: true,
+  });
+}
 if (!post.value) {
   throw createError({
     statusCode: 404,
-    message: "Blog post not found",
+    statusMessage: "Post not found",
+    fatal: true,
   });
 }
 
-// Set SEO metadata
-useHead({
-  title: post.value.title + " | Rifqi Ruhyattamam",
-  meta: [
-    { name: "description", content: post.value.description },
-    { property: "og:title", content: post.value.title },
-    { property: "og:description", content: post.value.description },
-    { property: "og:type", content: "article" },
-    {
-      property: "og:image",
-      content:
-        getImageUrl(post.value) ||
-        buildDomainUrl(useRuntimeConfig().public.mainDomain, "/og-default.png"),
-    },
-    { name: "twitter:card", content: "summary_large_image" },
-  ],
+const coverUrl = computed(() =>
+  post.value ? getPostCoverUrl(post.value) : "",
+);
+
+const config = useRuntimeConfig();
+const pageUrl = buildDomainUrl(config.public.mainDomain, `/blog/${slug}`);
+
+useSeoMeta({
+  title: () => post.value?.title ?? "Post",
+  description: () => post.value?.description,
+  ogTitle: () => post.value?.title,
+  ogDescription: () => post.value?.description,
+  ogType: "article",
+  ogUrl: pageUrl,
+  ogImage: () =>
+    coverUrl.value ||
+    buildDomainUrl(config.public.mainDomain, "/og-default.png"),
+  articlePublishedTime: () => post.value?.published_at ?? undefined,
+  articleModifiedTime: () => post.value?.updated_at,
+  articleTag: () => post.value?.tags,
+  twitterCard: "summary_large_image",
 });
-
-// Format date
-const formatDate = (dateString: string) => {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(date);
-};
-
-// Get image URL
-function getImageUrl(post: BlogPost) {
-  if (post.media) {
-    return mediaService.getPublicUrl(post.media);
-  }
-  return post.image_url || "";
-}
-
-// Parse content as HTML
-function renderContent(content: string) {
-  return content;
-}
+useHead({ link: [{ rel: "canonical", href: pageUrl }] });
 </script>
 
 <template>
-  <v-container v-if="post" class="blog-post">
-    <v-row>
-      <v-col cols="12" class="mb-6">
-        <v-btn
-          to="/blog"
-          prepend-icon="mdi-arrow-left"
-          variant="text"
-          color="primary"
-          class="mb-6"
-        >
-          Back to Blog
-        </v-btn>
+  <article v-if="post" class="post-page" data-spotlight="dots">
+    <div class="rr-container">
+      <NuxtLink to="/blog" class="post-back rr-mono">
+        <v-icon icon="mdi-arrow-left" size="16" />
+        All posts
+      </NuxtLink>
 
-        <h1 class="text-h3 mb-4">{{ post.title }}</h1>
-        <div class="mb-6 d-flex align-center">
-          <span class="text-subtitle-1">
-            {{ formatDate(post.published_at || post.created_at) }}
-            <span v-if="post.author" class="ml-2"
-              >by {{ post.author.email }}</span
-            >
-          </span>
-          <v-spacer></v-spacer>
-          <div>
-            <v-chip
-              v-for="tag in post.tags"
-              :key="tag"
-              size="small"
-              class="ml-2"
-              color="primary"
-              variant="outlined"
+      <header class="post-header">
+        <p class="post-meta rr-mono">
+          <time :datetime="post.published_at ?? undefined">{{
+            formatPostDate(post.published_at)
+          }}</time>
+        </p>
+        <h1 class="post-title">{{ post.title }}</h1>
+        <p v-if="post.description" class="post-description">
+          {{ post.description }}
+        </p>
+
+        <ul v-if="post.tags?.length" class="post-tags" role="list">
+          <li v-for="tag in post.tags" :key="tag">
+            <NuxtLink
+              :to="{ path: '/blog', query: { tag } }"
+              class="rr-tag rr-mono"
             >
               {{ tag }}
-            </v-chip>
-          </div>
-        </div>
-      </v-col>
-    </v-row>
+            </NuxtLink>
+          </li>
+        </ul>
+      </header>
 
-    <v-row>
-      <v-col cols="12" md="10" lg="8" class="mx-auto">
-        <v-img
-          v-if="post && getImageUrl(post)"
-          :src="getImageUrl(post)"
-          :alt="post.title"
-          class="featured-image"
-          height="400"
-          cover
-        ></v-img>
+      <figure v-if="coverUrl" class="post-cover">
+        <img :src="coverUrl" alt="" />
+      </figure>
 
-        <div
-          class="content-container"
-          v-html="post ? renderContent(post.content) : ''"
-        ></div>
-      </v-col>
-    </v-row>
-  </v-container>
+      <!-- Written by the site owner in the console editor -->
+      <div class="post-content rr-prose" v-html="post.content"></div>
+    </div>
+  </article>
 </template>
 
-<style>
-@import "@/components/Editor/styles/editor.scss";
-
-.content-container {
-  margin-top: 2rem;
+<style scoped>
+.post-page {
+  padding: var(--rr-space-8) 0 var(--rr-space-16);
 }
 
-.featured-image {
-  width: 100%;
-  border-radius: 8px;
+.post-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: var(--rr-space-8);
+  font-size: 0.8125rem;
+  color: var(--rr-muted);
+  text-decoration: none;
+}
+
+.post-back:hover,
+.post-back:focus-visible {
+  color: var(--rr-text);
+}
+
+.post-header {
+  max-width: 820px;
+  margin-bottom: var(--rr-space-8);
+}
+
+.post-meta {
+  margin-bottom: var(--rr-space-3);
+  font-size: 0.8125rem;
+  color: var(--rr-accent);
+}
+
+.post-title {
+  font-size: clamp(2.25rem, 6vw, 4rem);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  color: var(--rr-text);
+  overflow-wrap: break-word;
+}
+
+.post-description {
+  margin-top: var(--rr-space-4);
+  font-size: clamp(1.125rem, 2vw, 1.375rem);
+  line-height: 1.5;
+  color: var(--rr-muted);
+}
+
+.post-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: var(--rr-space-6) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.post-tags .rr-tag {
+  text-decoration: none;
+}
+
+.post-tags .rr-tag:hover {
+  color: var(--rr-accent);
+  border-color: var(--rr-accent);
+}
+
+.post-cover {
+  margin: 0 0 var(--rr-space-12);
+  border: 1px solid var(--rr-rule);
+  background: var(--rr-raised);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  margin-bottom: 2rem;
 }
 
-/* Responsive styling for different screen sizes */
-@media (max-width: 960px) {
-  .blog-post h1 {
-    font-size: 2rem;
-  }
+.post-cover img {
+  display: block;
+  width: 100%;
+  max-height: 620px;
+  object-fit: cover;
 }
 
-@media (max-width: 600px) {
-  .featured-image {
-    border-radius: 0;
-    margin-left: -16px;
-    margin-right: -16px;
-    width: calc(100% + 32px);
-  }
-
-  .blog-post h1 {
-    font-size: 1.75rem;
-  }
+.post-content {
+  max-width: 72ch;
 }
 </style>

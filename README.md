@@ -74,7 +74,6 @@ rifqi96.github.io/
 - **Nuxt 3**: Meta framework for creating Vue applications with server-side rendering (SSR)
 - **TypeScript**: For type-safe code and better developer experience
 - **Vuetify 3**: Material Design component library for Vue
-- **Nuxt Content**: Headless CMS for content management and Markdown rendering
 - **Vite**: Next generation frontend tooling for development and building
 - **Vercel Analytics**: Built-in analytics for web performance monitoring
 
@@ -89,10 +88,10 @@ rifqi96.github.io/
 
 ### Blog System
 
-- Markdown-based content management
-- Tagging and categorization
-- Code syntax highlighting
-- SEO optimization for content visibility
+- Posts written in the console: rich text with images and code blocks, cover image, tags
+- Drafts, and scheduling: a post with a future date appears by itself at that time
+- AI writer for drafts and rewrites (shared with projects)
+- Public list with a tag filter (`/blog?tag=...`), a page per post with its own SEO metadata and canonical URL, and sitemap entries
 
 ### Margin Calculator
 
@@ -179,7 +178,7 @@ Supabase instead of production. Docker must be running.
 # Start Supabase locally and apply supabase/migrations
 GOOGLE_OAUTH_CLIENT_ID=local GOOGLE_OAUTH_CLIENT_SECRET=local npx supabase start
 
-# Seed test users, projects, experience, a blog post and margin calculator options
+# Seed test users, projects, experience, blog posts and margin calculator options
 SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=<service_role key from `npx supabase status`> node scripts/seed-local.ts
 ```
 
