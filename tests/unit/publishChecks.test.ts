@@ -5,8 +5,8 @@ import {
   checkProject,
   countBrokenLinks,
   countUndescribedImages,
-  type PublishCheck,
 } from "@/domains/console/utils/publishChecks";
+import type { PublishCheck } from "@/types/Content";
 
 const missing = (checks: PublishCheck[]) =>
   checks.filter((check) => check.required && !check.ok).map((c) => c.field);

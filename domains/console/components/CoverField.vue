@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import MediaPicker from "@/domains/console/components/MediaPicker.vue";
+import { useReturnFocus } from "@/domains/console/composables/useReturnFocus";
 import { mediaService } from "@/domains/console/services/media.service";
 import type { MediaById } from "@/types/Content";
 import type { Media } from "@/types/Media";
@@ -24,6 +26,7 @@ const props = withDefaults(
 const mediaId = defineModel<string | null>("mediaId", { required: true });
 const imageUrl = defineModel<string | null>("imageUrl", { required: true });
 const emit = defineEmits<{
+  /** Uploaded, or picked from the library: the draft refers to it now */
   (event: "uploaded", media: Media): void;
 }>();
 
@@ -95,6 +98,14 @@ function onDrop(event: DragEvent) {
   upload(event.dataTransfer?.files);
 }
 
+const picking = ref(false);
+useReturnFocus(picking);
+function onLibraryPick(media: Media) {
+  error.value = null;
+  emit("uploaded", media);
+  set(media.id, null);
+}
+
 // An image that's already somewhere on the web
 
 const linking = ref(false);
@@ -133,6 +144,14 @@ function applyLink() {
         @click="fileInput?.click()"
       >
         {{ source ? "Replace" : `Add a ${label.toLowerCase()}` }}
+      </v-btn>
+      <v-btn
+        :variant="source ? 'flat' : 'text'"
+        :color="source ? 'surface' : undefined"
+        :disabled="uploading"
+        @click="picking = true"
+      >
+        Choose from media
       </v-btn>
       <v-btn
         v-if="source"
@@ -188,6 +207,7 @@ function applyLink() {
       hidden
       @change="onPicked"
     />
+    <MediaPicker v-model="picking" @pick="onLibraryPick" />
   </div>
 </template>
 

@@ -12,10 +12,13 @@ import {
   type Editor,
 } from "@tiptap/vue-3";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
+import { TextSelection } from "@tiptap/pm/state";
 import { useDisplay } from "vuetify";
 import LinkForm from "@/domains/console/components/LinkForm.vue";
+import MediaPicker from "@/domains/console/components/MediaPicker.vue";
 import { mediaService } from "@/domains/console/services/media.service";
 import { findSlash, type SlashQuery } from "@/domains/console/utils/textEditor";
+import type { Media } from "@/types/Media";
 
 /**
  * Rich text for a project's detail page or a blog post: paragraphs, h2/h3,
@@ -69,10 +72,33 @@ const imageFiles = (files?: FileList | null) =>
   Array.from(files ?? []).filter((file) => file.type.startsWith("image/"));
 
 /**
- * Upload images and insert them at a position (default: the cursor). The
- * cursor ends up below them: an image that stays selected would be replaced
- * by the next key press.
+ * Insert an image at a position (default: the cursor) and return where it
+ * ends. The cursor goes below it: an image that stays selected would be
+ * replaced by the next key press.
  */
+function insertImage(media: Media, position?: number) {
+  const instance = editor.value;
+  if (!instance) return position;
+  const { doc, selection } = instance.state;
+  instance.commands.insertContentAt(
+    Math.min(position ?? selection.to, doc.content.size),
+    { type: "image", attrs: { src: mediaService.getPublicUrl(media) } },
+  );
+
+  // Right after the image, or already at the start of the text below it
+  const end = instance.state.selection.to;
+  const after = instance.state.doc.resolve(end);
+  if (!after.parent.inlineContent && !after.nodeAfter) {
+    instance.commands.insertContentAt(end, { type: "paragraph" });
+  }
+  instance.commands.command(({ tr }) => {
+    tr.setSelection(TextSelection.near(tr.doc.resolve(end)));
+    return true;
+  });
+  return end;
+}
+
+/** Upload images and insert them at a position (default: the cursor) */
 async function addImages(files: File[], position?: number) {
   uploading.value = true;
   imageError.value = null;
@@ -80,20 +106,7 @@ async function addImages(files: File[], position?: number) {
     let target = position;
     for (const file of files) {
       const media = await mediaService.upload({ file, folder: IMAGE_FOLDER });
-      const instance = editor.value;
-      if (!instance) return;
-      const { doc, selection } = instance.state;
-      instance.commands.insertContentAt(
-        Math.min(target ?? selection.to, doc.content.size),
-        { type: "image", attrs: { src: mediaService.getPublicUrl(media) } },
-      );
-
-      const end = instance.state.selection.to;
-      if (!instance.state.doc.resolve(end).nodeAfter) {
-        instance.commands.insertContentAt(end, { type: "paragraph" });
-      }
-      instance.commands.setTextSelection(end + 1);
-      target = end;
+      target = insertImage(media, target);
     }
   } catch (err) {
     console.error("Error uploading image:", err);
@@ -102,6 +115,15 @@ async function addImages(files: File[], position?: number) {
     uploading.value = false;
   }
 }
+
+/** Choosing an image that was uploaded before */
+const picking = ref(false);
+watch(picking, async (isOpen) => {
+  if (isOpen) return;
+  await nextTick();
+  // Through the editor, which knows the cursor is below the new image now
+  editor.value?.view.focus();
+});
 
 function onFilesPicked(event: Event) {
   const input = event.target as HTMLInputElement;
@@ -340,6 +362,13 @@ const blocks: Block[] = [
           insert: () => fileInput.value?.click(),
         },
         {
+          icon: "mdi-image-multiple-outline",
+          label: "Image from media",
+          hint: "Uploaded before",
+          keywords: "photo picture library",
+          insert: () => (picking.value = true),
+        },
+        {
           icon: "mdi-code-braces",
           label: "Code block",
           hint: "```",
@@ -438,10 +467,10 @@ const openBlocks = () => {
 
 function onEditorKeydown(event: KeyboardEvent) {
   if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+    // With nothing to link, ⌘K opens the console's search
+    if (editor.value?.state.selection.empty && !linkHref.value) return false;
     event.preventDefault();
-    if (!editor.value?.state.selection.empty || linkHref.value) {
-      linkOpen.value = true;
-    }
+    linkOpen.value = true;
     return true;
   }
   if (!isSlashOpen.value || event.isComposing) return false;
@@ -558,6 +587,11 @@ defineExpose({
       multiple
       hidden
       @change="onFilesPicked"
+    />
+    <MediaPicker
+      v-if="isPost"
+      v-model="picking"
+      @pick="(media) => insertImage(media)"
     />
 
     <template v-if="editor">

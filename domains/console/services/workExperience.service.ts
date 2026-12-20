@@ -64,16 +64,4 @@ export const experienceService = {
       .insert(experiences);
     if (error) throw error;
   },
-
-  // Delete a work experience
-  async deleteExperience(id: string) {
-    const supabase = useSupabaseClient();
-    const { error } = await supabase
-      .from("work_experiences")
-      .delete()
-      .eq("id", id);
-
-    if (error) throw error;
-    return true;
-  },
 };

@@ -2,6 +2,9 @@
 import { useDisplay } from "vuetify";
 import { isNavigationFailure, NavigationFailureType } from "vue-router";
 import { useAuth } from "@/domains/auth/composables/useAuth";
+import CommandPalette from "@/domains/console/components/CommandPalette.vue";
+import { mediaService } from "@/domains/console/services/media.service";
+import type { Command } from "@/domains/console/utils/commands";
 
 const config = useRuntimeConfig();
 const mainSiteUrl = buildDomainUrl(config.public.mainDomain, "/");
@@ -10,27 +13,52 @@ const mainSiteUrl = buildDomainUrl(config.public.mainDomain, "/");
 // Without a value, the drawer picks the right state for the screen itself.
 const { smAndDown: mobile } = useDisplay();
 const drawer = ref<boolean | null>(null);
-const rail = ref(false);
 const { user, isAuthenticated, isSuperAdmin, initAuth, signOut } = useAuth();
 
-// Navigation items
 const navItems = [
-  { title: "Dashboard", icon: "mdi-view-dashboard", to: "/" },
-  { title: "Blog Posts", icon: "mdi-post-outline", to: "/blog" },
-  { title: "Projects", icon: "mdi-briefcase", to: "/projects" },
+  { title: "Home", icon: "mdi-home", to: "/" },
   {
-    title: "Work Experience",
-    icon: "mdi-account-tie",
-    to: "/experience",
+    title: "Content",
+    icon: "mdi-post-outline",
+    to: "/blog",
+    // Its tabs have their own addresses
+    paths: ["/blog", "/projects", "/experience"],
   },
+  { title: "Media", icon: "mdi-image-multiple-outline", to: "/media" },
   { title: "Users", icon: "mdi-account-group", to: "/users" },
   { title: "Settings", icon: "mdi-cog", to: "/settings" },
 ];
 
-// Handle logout
+const paletteOpen = ref(false);
+const pageCommands: Command[] = [
+  ...navItems.map(
+    ({ title, icon, to }): Command => ({
+      id: `page-${title}`,
+      title,
+      icon,
+      group: "Go to",
+      keywords: title === "Media" ? "images files upload" : "",
+      to,
+    }),
+  ),
+  {
+    id: "page-site",
+    title: "View the site",
+    icon: "mdi-open-in-new",
+    group: "Go to",
+    keywords: "website open",
+    href: mainSiteUrl,
+  },
+];
+// Shown as the key on the user's keyboard
+const shortcut = ref("⌘K");
+onMounted(() => {
+  if (!/mac|iphone|ipad/i.test(navigator.userAgent)) shortcut.value = "Ctrl K";
+});
+
 const router = useRouter();
 const handleLogout = async () => {
-  // Through the dashboard, so a page with unsaved changes asks first
+  // Through the home screen, so a page with unsaved changes asks first
   const failure = await router.push("/");
   if (isNavigationFailure(failure, NavigationFailureType.aborted)) return;
   await signOut({ redirectTo: mainSiteUrl });
@@ -42,97 +70,226 @@ onMounted(() => initAuth());
 
 // Get the current route to highlight active nav item
 const route = useRoute();
-const isActive = (path: string) =>
-  route.path === path || (path !== "/" && route.path.startsWith(`${path}/`));
+const isActive = ({ to, paths = [to] }: { to: string; paths?: string[] }) =>
+  paths.some(
+    (path) =>
+      route.path === path ||
+      (path !== "/" && route.path.startsWith(`${path}/`)),
+  );
+
+// Publishing or deleting can leave files nothing uses: see the media service
+watch(
+  () => isSuperAdmin.value && route.path,
+  (path) => {
+    if (path && import.meta.client) mediaService.removeDeletedFiles();
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
   <!-- The server doesn't know who is signed in: nothing to render there -->
   <ClientOnly>
-    <v-app v-if="isAuthenticated && isSuperAdmin">
-      <!-- Navigation drawer -->
+    <!-- The site's light theme: what is written looks the same here -->
+    <v-app v-if="isAuthenticated && isSuperAdmin" theme="siteLight">
       <v-navigation-drawer
         v-model="drawer"
-        :rail="rail && !mobile"
+        width="232"
         mobile-breakpoint="md"
-        @click="rail = false"
+        color="surface-variant"
+        border="0"
+        aria-label="Console"
       >
-        <v-list-item
-          prepend-avatar="/profile-thumb.webp"
-          :title="user?.full_name || user?.email"
-          :subtitle="user?.role"
-          class="py-4"
-        >
-          <template v-slot:append>
-            <v-btn
-              v-if="!mobile"
-              variant="text"
-              icon="mdi-chevron-left"
-              aria-label="Collapse the menu"
-              @click.stop="rail = !rail"
-            ></v-btn>
-          </template>
-        </v-list-item>
-
-        <v-divider></v-divider>
-
-        <v-list density="compact" nav>
-          <v-list-item
+        <div class="nav">
+          <p class="nav-brand">Console</p>
+          <button type="button" class="nav-search" @click="paletteOpen = true">
+            <span>Find or create</span>
+            <kbd v-if="!mobile" class="rr-mono">{{ shortcut }}</kbd>
+          </button>
+          <NuxtLink
             v-for="item in navItems"
-            :key="item.title"
-            :prepend-icon="item.icon"
-            :title="item.title"
+            :key="item.to"
             :to="item.to"
-            :active="isActive(item.to)"
-            rounded="lg"
-            class="mb-1"
-          ></v-list-item>
-        </v-list>
+            class="nav-item"
+            :class="{ 'is-active': isActive(item) }"
+            :aria-current="isActive(item) ? 'page' : undefined"
+          >
+            <v-icon :icon="item.icon" size="20" aria-hidden="true" />
+            {{ item.title }}
+          </NuxtLink>
+        </div>
 
-        <template v-slot:append>
-          <div class="pa-2">
-            <v-btn
-              block
-              color="error"
-              prepend-icon="mdi-logout"
-              @click="handleLogout"
+        <template #append>
+          <div class="nav">
+            <a
+              :href="mainSiteUrl"
+              target="_blank"
+              rel="noopener"
+              class="nav-item"
             >
-              Logout
-            </v-btn>
+              <v-icon icon="mdi-open-in-new" size="20" aria-hidden="true" />
+              View the site
+            </a>
+            <button type="button" class="nav-item" @click="handleLogout">
+              <v-icon icon="mdi-logout" size="20" aria-hidden="true" />
+              Log out
+            </button>
+            <p class="nav-user" :title="user?.email">
+              {{ user?.full_name || user?.email }}
+            </p>
           </div>
         </template>
       </v-navigation-drawer>
 
-      <!-- App bar -->
-      <v-app-bar color="primary" density="comfortable">
+      <v-app-bar v-if="mobile" color="surface-variant" density="compact" flat>
         <v-app-bar-nav-icon
-          v-if="mobile"
           aria-label="Open the menu"
           @click="drawer = !drawer"
         />
-        <v-app-bar-title>Admin Console</v-app-bar-title>
-        <v-btn icon :href="mainSiteUrl" target="_blank" title="View Site">
-          <v-icon>mdi-web</v-icon>
-        </v-btn>
+        <v-app-bar-title>Console</v-app-bar-title>
+        <v-btn
+          icon="mdi-magnify"
+          aria-label="Find or create"
+          @click="paletteOpen = true"
+        />
       </v-app-bar>
 
-      <!-- Main content -->
-      <v-main class="bg-grey-lighten-4">
+      <v-main>
         <v-container fluid>
           <slot></slot>
         </v-container>
       </v-main>
+
+      <CommandPalette v-model="paletteOpen" :pages="pageCommands" />
     </v-app>
   </ClientOnly>
 </template>
 
 <style scoped>
-.v-navigation-drawer :deep(.v-list-item--active) {
-  background-color: rgba(var(--v-theme-primary), 0.1);
-  color: rgb(var(--v-theme-primary));
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px 12px;
 }
 
-.v-navigation-drawer :deep(.v-list-item--active .v-icon) {
-  color: rgb(var(--v-theme-primary));
+.nav-brand {
+  margin: 4px 12px 12px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.nav-search {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 8px;
+  padding: 0 12px;
+  border: 1px solid var(--rr-rule-strong);
+  border-radius: 6px;
+  background: var(--rr-surface);
+  color: var(--rr-muted);
+}
+
+.nav-search:hover {
+  border-color: var(--rr-muted);
+}
+
+.nav-search kbd {
+  font-size: 0.8125rem;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+  color: var(--rr-text);
+  text-align: left;
+  text-decoration: none;
+}
+
+.nav-item:hover {
+  background: var(--rr-rule);
+}
+
+.nav-item.is-active {
+  background: var(--rr-surface);
+  font-weight: 600;
+}
+
+.nav-user {
+  overflow: hidden;
+  margin: 8px 12px 0;
+  font-size: 0.875rem;
+  color: var(--rr-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>
+
+<!-- Every page of the console starts the same way -->
+<style>
+.console-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 12px 8px 64px;
+}
+
+.console-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.console-header h1 {
+  font-size: 2rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.console-actions,
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.filter {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--rr-rule-strong);
+  border-radius: 6px;
+  background: var(--rr-surface);
+  font-weight: 500;
+}
+
+.filter:hover {
+  border-color: var(--rr-muted);
+}
+
+.filter[aria-pressed="true"] {
+  border-color: var(--rr-text);
+  background: var(--rr-text);
+  color: var(--rr-surface);
+}
+
+@media (max-width: 600px) {
+  .console-page {
+    padding: 0 0 48px;
+  }
+
+  .console-header h1 {
+    font-size: 1.75rem;
+  }
 }
 </style>

@@ -9,7 +9,7 @@ import { useAuth } from "@/domains/auth/composables/useAuth";
 
 // SEO metadata
 useHead({
-  title: "Manage Users",
+  title: "Users · Console",
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
 
@@ -207,20 +207,15 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div>
-    <div class="d-flex justify-space-between align-center mb-6">
-      <h1 class="text-h4">User & Whitelist Management</h1>
-      <v-btn
-        color="primary"
-        prepend-icon="mdi-refresh"
-        @click="loadData"
-        :loading="loading"
-      >
+  <div class="console-page">
+    <header class="console-header">
+      <h1>Users</h1>
+      <v-btn variant="text" size="large" :loading="loading" @click="loadData">
         Refresh
       </v-btn>
-    </div>
+    </header>
 
-    <v-alert v-if="error" type="error" class="mb-6" dismissible>
+    <v-alert v-if="error" type="error" closable>
       {{ error }}
     </v-alert>
 
@@ -256,7 +251,6 @@ onMounted(async () => {
               :headers="userHeaders"
               :items="filteredUsers"
               :loading="loading"
-              class="elevation-1"
             >
               <!-- Role column -->
               <template v-slot:[`item.role`]="{ item }">
@@ -329,7 +323,6 @@ onMounted(async () => {
               :headers="whitelistHeaders"
               :items="filteredWhitelistEntries"
               :loading="loading"
-              class="elevation-1"
             >
               <!-- Added by column -->
               <template v-slot:[`item.added_by`]="{ item }">

@@ -108,8 +108,9 @@ export async function goToField(field: string) {
   if (!element) return false;
   await nextTick();
   const target =
-    element.querySelector<HTMLElement>("[contenteditable], input, button") ??
-    element;
+    element.querySelector<HTMLElement>(
+      "[contenteditable='true'], input:not([hidden]), button",
+    ) ?? element;
   target.focus();
   target.scrollIntoView({ block: "center" });
   return true;

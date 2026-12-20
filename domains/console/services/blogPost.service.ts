@@ -84,13 +84,6 @@ export const blogPostService = {
     return data.id as string;
   },
 
-  // Delete a blog post
-  async deletePost(id: string) {
-    const supabase = useSupabaseClient();
-    const { error } = await supabase.from("blog_posts").delete().eq("id", id);
-    if (error) throw error;
-  },
-
   /** Save the list order: the first id gets order 1 */
   async reorderPosts(ids: string[]) {
     const supabase = useSupabaseClient();

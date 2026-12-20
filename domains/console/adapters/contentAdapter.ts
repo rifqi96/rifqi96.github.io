@@ -1,6 +1,10 @@
 import type { ChangeLabel } from "@/domains/console/utils/contentChanges";
-import type { PublishCheck } from "@/domains/console/utils/publishChecks";
-import type { ContentRow, ContentStatus, ContentType } from "@/types/Content";
+import type {
+  ContentRow,
+  ContentStatus,
+  ContentType,
+  PublishCheck,
+} from "@/types/Content";
 import type { Media } from "@/types/Media";
 
 /** Why an item can't be published, in words for the person publishing */

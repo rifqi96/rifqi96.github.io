@@ -9,7 +9,7 @@ import { isSecretOption } from "@/utils/option.util";
 
 // SEO metadata
 useHead({
-  title: "Site Settings",
+  title: "Settings · Console",
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
 
@@ -105,32 +105,33 @@ const formatDate = (dateString: string) => {
 </script>
 
 <template>
-  <div>
-    <div class="d-flex justify-space-between align-center flex-wrap ga-4 mb-6">
-      <h1 class="text-h4">Site Settings</h1>
-      <div class="d-flex flex-wrap ga-4">
+  <div class="console-page">
+    <header class="console-header">
+      <h1>Settings</h1>
+      <div class="console-actions">
         <v-btn
-          color="success"
-          prepend-icon="mdi-plus"
-          @click="showCreateDialog = true"
-          :disabled="loading"
-        >
-          Add Option
-        </v-btn>
-        <v-btn
-          color="primary"
-          prepend-icon="mdi-refresh"
-          @click="loadOptions"
+          variant="text"
+          size="large"
           :loading="loading"
+          @click="loadOptions"
         >
           Refresh
         </v-btn>
+        <v-btn
+          color="primary"
+          variant="flat"
+          size="large"
+          :disabled="loading"
+          @click="showCreateDialog = true"
+        >
+          Add option
+        </v-btn>
       </div>
-    </div>
+    </header>
 
     <AiSettingsCard />
 
-    <v-alert v-if="error" type="error" class="mb-6">
+    <v-alert v-if="error" type="error">
       {{ error }}
     </v-alert>
 
@@ -155,7 +156,6 @@ const formatDate = (dateString: string) => {
           ]"
           :items="filteredOptions"
           :loading="loading"
-          class="elevation-1"
         >
           <!-- Value column with truncation -->
           <template v-slot:[`item.value`]="{ item }">

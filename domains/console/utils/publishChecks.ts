@@ -1,14 +1,4 @@
-/** One line of "Before you publish" */
-export interface PublishCheck {
-  label: string;
-  /** Says it when the label alone doesn't: "No cover image" */
-  missing?: string;
-  ok: boolean;
-  /** Has to be fixed first; the others are only advice */
-  required?: boolean;
-  /** Id of the field to go to */
-  field?: string;
-}
+import type { PublishCheck } from "@/types/Content";
 
 export const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 

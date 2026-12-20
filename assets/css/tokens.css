@@ -1,9 +1,9 @@
 /*
  * Design tokens for the public site (rifqi.dev).
  *
- * Scoped to the two Vuetify themes used by the public layout
- * (`siteDark`, `siteLight`) so the console and auth pages keep their own
- * look. Vuetify adds `.v-theme--<name>` to the element that provides the
+ * Scoped to the two Vuetify themes of the public layout (`siteDark`,
+ * `siteLight`; the console uses the light one) so the auth pages keep their
+ * own look. Vuetify adds `.v-theme--<name>` to the element that provides the
  * theme (here `<v-app>`), so every component inside it can use these.
  */
 
@@ -220,18 +220,6 @@
 }
 
 /* Long-form text written in the console editor (project pages and blog posts) */
-/* The console's editor and AI previews show a text as the site's light theme
-   does, though the console has its own theme */
-.v-theme--light .rr-prose {
-  --rr-raised: #eef0f2;
-  --rr-text: #111418;
-  --rr-muted: #50565c;
-  --rr-accent: #0b7a72;
-  --rr-rule: rgba(17, 20, 24, 0.1);
-  --rr-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo,
-    Consolas, monospace;
-}
-
 .rr-prose {
   font-size: 1.0625rem;
   line-height: 1.75;

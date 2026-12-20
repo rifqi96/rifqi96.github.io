@@ -117,6 +117,22 @@ How it's put together:
 - `useBlogPostEditor`, `useProjectEditor` and `useEditorFrame` hold what the
   console and the live page share.
 
+### Lists, home, search and media
+
+- `ContentList.vue` is the list of all three types. `useContentItems` loads
+  posts, projects and experience once, as one `ContentItem` shape, for the
+  lists, the home screen and ⌘K.
+- The rules behind "Needs attention" are in `contentAttention.ts`: scheduled
+  items that aren't complete, mistakes visitors see, changes untouched for 7
+  days and drafts untouched for 30.
+- In a text, ⌘K makes a link when something is selected and opens the search
+  when nothing is.
+- The database decides whether an image is used (`get_media_usage`), also by a
+  draft, an older version or the text of a post. Only unused images can be
+  deleted.
+- Images uploaded on the Media page or picked from it stay until they are
+  deleted there. Other images go with the last item that uses them.
+
 ## 6. Order of work
 
 1. **Stop the losses.** Leave guard and ⌘S, cover removal only on save, true
@@ -134,6 +150,7 @@ How it's put together:
    visibility are still edited in the console.
 4. **Lists and home.** One content list with search, filters, inline toggles
    and drag order, the resume screen, ⌘K and a media library.
+   Built on 2026-12-20, with the migration `20261222000000_media_library.sql`.
 
 Phase 3 depends on phase 2: without drafts, every edit on the live page would
 be public as it is saved.

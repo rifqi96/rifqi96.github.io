@@ -58,6 +58,18 @@ async function goTo(field: string) {
   await goToField(field);
 }
 
+// A link to a field, from the home screen's "Needs attention"
+const route = useRoute();
+watch(
+  () => props.session.loading,
+  async (isLoading) => {
+    const field = route.query.field;
+    if (isLoading || typeof field !== "string" || !props.session.id) return;
+    await nextTick();
+    goTo(field);
+  },
+);
+
 const router = useRouter();
 
 // Other actions

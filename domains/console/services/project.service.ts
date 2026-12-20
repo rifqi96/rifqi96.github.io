@@ -1,3 +1,4 @@
+import { draftService } from "@/domains/console/services/draft.service";
 import type { ProjectBrief } from "@/types/Ai";
 import type { Media } from "@/types/Media";
 import type { Project, ProjectMedia } from "@/types/Project";
@@ -86,10 +87,25 @@ export const projectService = {
     if (failed?.error) throw failed.error;
   },
 
-  // Delete a project
-  async deleteProject(id: string) {
+  /**
+   * Show a project on the home page or not, at once. Its draft has this column
+   * too and would undo it when it's published, so that changes first.
+   */
+  async setFeatured(id: string, isFeatured: boolean) {
+    const draft = await draftService.getDraft("project", id);
+    if (draft) {
+      await draftService.saveDraft(
+        "project",
+        id,
+        { ...draft.data, is_featured: isFeatured },
+        draft.revision,
+      );
+    }
     const supabase = useSupabaseClient();
-    const { error } = await supabase.from("projects").delete().eq("id", id);
+    const { error } = await supabase
+      .from("projects")
+      .update({ is_featured: isFeatured })
+      .eq("id", id);
     if (error) throw error;
   },
 

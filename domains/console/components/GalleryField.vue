@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import DraggableList from "@/components/DraggableList.vue";
+import MediaPicker from "@/domains/console/components/MediaPicker.vue";
+import { useReturnFocus } from "@/domains/console/composables/useReturnFocus";
 import { mediaService } from "@/domains/console/services/media.service";
+import { isImage, MAX_IMAGE_SIZE } from "@/domains/console/utils/mediaFiles";
 import type { GalleryEntry, MediaById } from "@/types/Content";
 import type { Media } from "@/types/Media";
 
@@ -18,8 +21,6 @@ const emit = defineEmits<{
   (event: "uploaded", media: Media): void;
 }>();
 
-const MAX_SIZE = 8 * 1024 * 1024;
-
 const uploading = ref(0);
 const error = ref<string | null>(null);
 const fileInput = ref<HTMLInputElement | null>(null);
@@ -31,15 +32,15 @@ const urlOf = (item: GalleryEntry) => {
 
 async function upload(files: File[]) {
   error.value = null;
-  const images = files.filter((file) => file.type.startsWith("image/"));
-  const tooLarge = images.filter((file) => file.size > MAX_SIZE);
+  const images = files.filter(isImage);
+  const tooLarge = images.filter((file) => file.size > MAX_IMAGE_SIZE);
   if (tooLarge.length) {
     error.value = `Skipped ${tooLarge
       .map((file) => file.name)
       .join(", ")}: larger than 8 MB`;
   }
 
-  const accepted = images.filter((file) => file.size <= MAX_SIZE);
+  const accepted = images.filter((file) => file.size <= MAX_IMAGE_SIZE);
   uploading.value += accepted.length;
   for (const file of accepted) {
     try {
@@ -62,6 +63,18 @@ function onPicked(event: Event) {
   const files = [...(input.files ?? [])];
   input.value = "";
   upload(files);
+}
+
+const picking = ref(false);
+useReturnFocus(picking);
+function onLibraryPick(media: Media) {
+  if (items.value.some((item) => item.media_id === media.id)) {
+    error.value = "That image is already in the gallery.";
+    return;
+  }
+  error.value = null;
+  emit("uploaded", media);
+  items.value = [...items.value, { media_id: media.id, caption: "" }];
 }
 
 const dragOver = ref(false);
@@ -176,6 +189,7 @@ function undoRemove() {
       >
         Add images
       </v-btn>
+      <v-btn variant="text" @click="picking = true">Choose from media</v-btn>
       <span class="gallery-note">or drop them here, up to 8 MB each</span>
     </div>
     <p v-if="canUndo" class="gallery-note mt-2" role="status">
@@ -192,6 +206,7 @@ function undoRemove() {
       hidden
       @change="onPicked"
     />
+    <MediaPicker v-model="picking" @pick="onLibraryPick" />
   </div>
 </template>
 

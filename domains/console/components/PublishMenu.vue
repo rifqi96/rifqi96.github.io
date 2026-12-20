@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { ContentSession } from "@/domains/console/composables/useContentSession";
-import type { PublishCheck } from "@/domains/console/utils/publishChecks";
+import type { PublishCheck } from "@/types/Content";
 import { formatDateTime } from "@/utils/date.util";
 
 /**
