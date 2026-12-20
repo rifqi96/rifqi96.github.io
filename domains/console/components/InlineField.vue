@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { StyleValue } from "vue";
+
 /**
  * Text edited where it stands, in the size it has on the site. Grows with its
  * text. The label shows while it's in use; screen readers always get it.
@@ -24,7 +26,14 @@ const emit = defineEmits<{
   (event: "enter"): void;
 }>();
 
+// A class is about the field's place on the page. On the textarea, a margin
+// would make it shorter than its text.
 defineOptions({ inheritAttrs: false });
+const attrs = useAttrs();
+const textareaAttrs = computed(() => {
+  const { class: _class, style: _style, ...rest } = attrs;
+  return rest;
+});
 
 const caption = computed(() => {
   return props.counter
@@ -46,7 +55,11 @@ function onEnter(event: KeyboardEvent) {
 </script>
 
 <template>
-  <div class="inline-field" :class="`is-${look}`">
+  <div
+    class="inline-field"
+    :class="[`is-${look}`, $attrs.class]"
+    :style="$attrs.style as StyleValue"
+  >
     <!-- The hidden copy of the text gives the textarea its height -->
     <div class="inline-grow" :data-text="`${text || placeholder || ''} `">
       <textarea
@@ -56,7 +69,7 @@ function onEnter(event: KeyboardEvent) {
         :placeholder="placeholder"
         :aria-label="label"
         :aria-describedby="`${id}-caption`"
-        v-bind="$attrs"
+        v-bind="textareaAttrs"
         @input="onInput"
         @keydown.enter="onEnter"
       ></textarea>
