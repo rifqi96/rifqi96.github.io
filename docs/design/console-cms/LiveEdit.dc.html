@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Edit on the live page</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#0b0d10}
+a{color:#4fd1c5}a:hover{color:#81e6d9}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #4fd1c5;outline-offset:2px}
+</style>
+</helmet>
+<div style="position: relative; min-height: 1060px; display: flex; flex-direction: column; background: #0b0d10; color: #e8eaed; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 16px; line-height: 1.5">
+
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+<div role="toolbar" aria-label="Page editing" style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 8px 24px; background: #4fd1c5; color: #0b0d10">
+<span style="font-weight: 600">Editing this page</span>
+<span role="status" style="font-size: 14px">Draft saved 10:42. Visitors still see the published version.</span>
+<div style="margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Content.dc.html" style="min-height: 44px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 6px; color: #0b0d10; font-weight: 500">Open in console</a>
+<button type="button" onClick="{{ stop }}" style="min-height: 44px; padding: 0 14px; border: 1px solid #0b0d10; border-radius: 6px; background: none; font-weight: 500">Done</button>
+<button type="button" onClick="{{ stop }}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: #0b0d10; color: #ffffff; font-weight: 600">Publish changes</button>
+</div>
+</div>
+</sc-if>
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 14px max(24px, 7%); border-bottom: 1px solid #1e2125">
+<span style="font-size: 20px; font-weight: 600">RR</span>
+<nav aria-label="Site" style="display: flex; gap: 24px; color: #9aa0a6"><span>Home</span><span style="color: #e8eaed">Projects</span><span>Blog</span></nav>
+</header>
+
+<main style="width: 100%; max-width: 1200px; box-sizing: border-box; margin: 0 auto; padding: 48px 24px 120px; display: flex; flex-direction: column; gap: 40px">
+<div style="max-width: 820px; display: flex; flex-direction: column; gap: 18px">
+<p style="margin: 0; align-self: flex-start; padding: 4px 8px; margin-left: -8px; border: 1px dashed {{line}}; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #4fd1c5">Lead engineer · Feb 2023 – Jun 2024</p>
+<h1 style="margin: 0 0 0 -8px; padding: 4px 8px; border: 1px dashed {{line}}; border-radius: 4px; font-size: 60px; line-height: 1.04; letter-spacing: -0.03em; font-weight: 600">Data Dashboard</h1>
+<div style="position: relative; margin-left: -8px">
+<p style="margin: 0; padding: 4px 8px; border: 1px solid {{focus}}; border-radius: 4px; font-size: 22px; color: #b6bbc0">Cut the time to spot a failing pipeline from hours to minutes.<sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}"><span style="display: inline-block; width: 2px; height: 24px; margin-left: 3px; vertical-align: -4px; background: #4fd1c5"></span></sc-if></p>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+<p style="margin: 6px 8px 0; font-size: 14px; color: #9aa0a6">Outcome, 62 of 160 characters. Also used in search results.</p>
+</sc-if>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 13px">
+<sc-for list="{{ tech }}" as="t" hint-placeholder-count="4"><span style="padding: 5px 10px; border: 1px solid #33383e; border-radius: 4px; color: #b6bbc0">{{t}}</span></sc-for>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}"><button type="button" style="min-height: 44px; padding: 0 12px; border: 1px dashed #4fd1c5; border-radius: 4px; background: none; color: #4fd1c5">Add</button></sc-if>
+</div>
+</div>
+
+<figure style="position: relative; margin: 0; height: 330px; border: 1px solid #1e2125; background: #123a40; overflow: hidden">
+<svg aria-hidden="true" width="100%" height="330" viewBox="0 0 1150 330" preserveAspectRatio="xMidYMid slice" fill="none"><rect x="90" y="50" width="610" height="230" rx="6" fill="#0d2a2f"></rect><path d="M120 235l75-50 75 18 80-88 80 45 80-72 80 30 80-40" stroke="#4fd1c5" stroke-width="4"></path><rect x="730" y="50" width="330" height="105" rx="6" fill="#0d2a2f"></rect><rect x="730" y="175" width="330" height="105" rx="6" fill="#0d2a2f"></rect><g fill="#f6ad55"><rect x="760" y="100" width="26" height="35"></rect><rect x="800" y="82" width="26" height="53"></rect><rect x="840" y="92" width="26" height="43"></rect><rect x="880" y="72" width="26" height="63"></rect></g><path d="M760 205h190M760 229h250M760 253h140" stroke="#4fd1c5" stroke-width="5"></path></svg>
+<sc-if value="{{ editing }}" hint-placeholder-val="{{ true }}">
+<button type="button" style="position: absolute; right: 16px; bottom: 16px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #ffffff; color: #111418; font-weight: 500">Replace cover</button>
+</sc-if>
+</figure>
+
+<div style="max-width: 720px; padding: 4px 8px; margin-left: -8px; border: 1px dashed {{line}}; border-radius: 4px; font-size: 17px; line-height: 1.75">
+<p style="margin: 0">Operations needed one place to see every data pipeline, instead of checking five tools each morning.</p>
+<h2 style="margin: 28px 0 8px; font-size: 26px; line-height: 1.25; font-weight: 600">What I built</h2>
+<p style="margin: 0">Live charts of throughput and errors, alert rules with quiet hours, and a timeline of incidents.</p>
+</div>
+</main>
+
+<sc-if value="{{ viewing }}" hint-placeholder-val="{{ false }}">
+<button type="button" onClick="{{ start }}" style="position: absolute; right: 24px; bottom: 24px; min-height: 48px; padding: 0 22px; border: 0; border-radius: 99px; background: #4fd1c5; color: #0b0d10; font-weight: 600">Edit page</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
+class Component extends DCLogic {
+state = { editing: true };
+renderVals() {
+const on = this.state.editing;
+return {
+editing: on,
+viewing: !on,
+line: on ? '#4a5058' : 'transparent',
+focus: on ? '#4fd1c5' : 'transparent',
+start: () => this.setState({ editing: true }),
+stop: () => this.setState({ editing: false }),
+tech: ['Vue 3', 'TypeScript', 'D3.js', 'Supabase']
+};
+}
+}
+</script>
+</body>
+</html>

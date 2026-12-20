@@ -4,7 +4,21 @@ Date: 2026-12-20. Reviewed in code and by using the console against a throwaway
 local Supabase stack with the seed data, at 1440×900 and 375×812. The AI writer
 was read in code and opened, but not run (no OpenRouter key locally).
 
-Mockups: [Console CMS redesign](https://claude.ai/artifact/PVYrbLjiVD8T4P1eiS1f73)
+Mockups: [Console CMS redesign](https://claude.ai/artifact/PVYrbLjiVD8T4P1eiS1f73) (private,
+interactive). The source files are in [`docs/design/console-cms/`](../design/console-cms/):
+
+| File | Screen |
+| --- | --- |
+| [`Main.dc.html`](../design/console-cms/Main.dc.html) | Post editor |
+| [`Content.dc.html`](../design/console-cms/Content.dc.html) | Content list |
+| [`Home.dc.html`](../design/console-cms/Home.dc.html) | Home |
+| [`LiveEdit.dc.html`](../design/console-cms/LiveEdit.dc.html) | Editing on the live page |
+| [`Phone.dc.html`](../design/console-cms/Phone.dc.html) | Post editor on a phone |
+| [`canvas.json`](../design/console-cms/canvas.json) | Position, size and title of each screen |
+
+Read these for layout, copy and styles. They load a `support.js` that only the
+canvas provides, so use the link above to see them working. They are a snapshot
+of 2026-12-20: copy them again if the canvas changes.
 
 **Verdict:** the foundations are good (shared forms, one Tiptap editor, AI
 writer, scheduling), but the console is a set of database forms. It should be a

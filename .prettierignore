@@ -40,3 +40,6 @@ coverage
 *.md
 *.mdx
 .DS_Store
+
+# Raw design files, kept identical to the published canvas
+docs/design
