@@ -1,3 +1,4 @@
+import type { PostBrief } from "@/types/Ai";
 import type { BlogPost } from "@/types/BlogPost";
 import { useSupabaseClient } from "@/composables/useSupabaseClient";
 
@@ -14,9 +15,14 @@ export type BlogPostInput = Omit<
   | "author"
 >;
 
-const COLUMNS = "*, author:profiles(*), media(*)";
+// Columns are listed instead of `*`: browser clients may not read `ai_brief`
+// with the row, as anyone who can see a post could then read it too. A new
+// column has to be granted in a migration as well (see docs/SUPABASE.md).
+const COLUMNS =
+  "id, title, slug, description, content, tags, image_url, media_id, is_published, published_at, order, author_id, created_at, updated_at, author:profiles(*), media(*)";
 
-// Blog post services
+// Blog post services. The list comes without AI briefs: don't save the brief
+// of a post from the list, it would be cleared.
 export const blogPostService = {
   // Get all blog posts
   async getAllPosts() {
@@ -29,20 +35,24 @@ export const blogPostService = {
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return data as BlogPost[];
+    return data as unknown as BlogPost[];
   },
 
-  // Get a single blog post
+  // Get a single blog post, with its AI brief
   async getPost(id: string) {
     const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select(COLUMNS)
-      .eq("id", id)
-      .single();
+    const [post, brief] = await Promise.all([
+      supabase.from("blog_posts").select(COLUMNS).eq("id", id).single(),
+      supabase.rpc("get_blog_post_ai_brief", { p_id: id }),
+    ]);
 
-    if (error) throw error;
-    return data as BlogPost;
+    // Without the brief the form would open empty and clear it on save
+    if (post.error) throw post.error;
+    if (brief.error) throw brief.error;
+    return {
+      ...(post.data as unknown as BlogPost),
+      ai_brief: brief.data as PostBrief | null,
+    };
   },
 
   /**
@@ -62,11 +72,12 @@ export const blogPostService = {
       .single();
 
     if (error) throw error;
-    return data as BlogPost;
+    // The form carries on with this post, so keep the brief it just saved
+    return { ...(data as unknown as BlogPost), ai_brief: post.ai_brief };
   },
 
   // Update a blog post
-  async updatePost(id: string, post: Partial<BlogPostInput>) {
+  async updatePost(id: string, post: BlogPostInput) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("blog_posts")
@@ -76,7 +87,8 @@ export const blogPostService = {
       .single();
 
     if (error) throw error;
-    return data as BlogPost;
+    // The form carries on with this post, so keep the brief it just saved
+    return { ...(data as unknown as BlogPost), ai_brief: post.ai_brief };
   },
 
   // Delete a blog post

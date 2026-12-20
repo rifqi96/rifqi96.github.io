@@ -29,7 +29,10 @@ export interface BlogPost {
   media?: Media | null;
   tags: string[];
   order: number;
-  /** Answers given to the AI writer, kept to regenerate later */
+  /**
+   * Answers given to the AI writer, kept to regenerate later. Superadmins
+   * only: loaded apart from the row, for the edit form
+   */
   ai_brief?: PostBrief | null;
   created_at: string;
   updated_at: string;

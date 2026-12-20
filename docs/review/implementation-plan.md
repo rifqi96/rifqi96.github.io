@@ -668,8 +668,14 @@ the same flow:
   posts are left out of the list, the page and the sitemap until their date.
 - **Removed:** the old block editor (`components/Editor`), with its global
   stylesheet, icons and TipTap packages.
-- **Production:** apply the migration (`npx supabase db push`) before
-  deploying.
+- **Private AI briefs** (`20261220010000_private_ai_briefs.sql`): `ai_brief` of
+  projects and posts is readable by superadmins only, through two functions;
+  `anon` and `authenticated` can select named columns only.
+- **Production:** deploy first, then apply both migrations right away
+  (`npx supabase db push`). The site deployed before this change reads
+  projects and posts with `select *`, which the migrations refuse, so the
+  other order breaks those public pages until the deploy is done. In between,
+  editing projects and adding or editing posts in the console fails.
 
 ## Verification checklist per phase
 

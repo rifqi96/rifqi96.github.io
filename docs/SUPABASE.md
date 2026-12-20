@@ -64,7 +64,7 @@ These roles drive the logic behind row-level security policies, granting `supera
 - `tags` (TEXT[])
 - `is_published` (BOOLEAN) and `published_at` (TIMESTAMP, required once published): a post dated in the future is scheduled
 - `order` (INTEGER): position in the list; posts in the same place are sorted newest first
-- `ai_brief` (JSONB): answers given to the AI writer, not readable by `anon`
+- `ai_brief` (JSONB): answers given to the AI writer, superadmins only (see Column privileges)
 - `author_id` (UUID, references `profiles.id`)
 - `created_at`, `updated_at` (timestamps; `updated_at` follows changes to the post itself, not reordering)
 - `excerpt`, `content_blocks`: from the first editor, no longer used
@@ -75,7 +75,10 @@ These roles drive the logic behind row-level security policies, granting `supera
 - **Author Policies**: Authors (matching `author_id`) can update or delete their own posts.
 - **Superadmin**: Has full CRUD access.
 
-**Column privileges**: `anon` is granted `SELECT` on named columns only. A new column the public site reads has to be added to that grant.
+**Column privileges** (also for `projects`): `anon` and `authenticated` are granted `SELECT` on named columns only, without `ai_brief`, so `select *` is refused.
+
+- A new column the site or the console reads has to be added to those grants in a migration, and to the column lists in `services/` and `domains/console/services/`.
+- The console reads a brief with `get_blog_post_ai_brief(p_id)` / `get_project_ai_brief(p_id)`, which refuse anyone but a superadmin. It writes the column directly.
 
 ### 3.3 `work_experiences`
 
@@ -124,6 +127,7 @@ These roles drive the logic behind row-level security policies, granting `supera
 - `is_coming_soon` (BOOLEAN)
 - `media_id` (UUID, references `media.id`)
 - `order` (INT, default 0, not null)
+- `ai_brief` (JSONB): answers given to the AI writer, superadmins only (see Column privileges in 3.2)
 - `created_at`, `updated_at` (timestamps)
 
 **Constraints**:

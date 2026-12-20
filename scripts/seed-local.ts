@@ -199,6 +199,7 @@ async function main() {
         "<blockquote><p>Seed content for local testing.</p></blockquote>",
       ].join(""),
       gallery: ["Overview screen", "Alert rules", ""],
+      ai_brief: { summary: "Private notes: must not reach visitors." },
     },
     {
       title: "[Seed] Story Platform",
@@ -332,6 +333,7 @@ async function main() {
       tags: ["supabase", "postgres"],
       is_published: true,
       published_at: daysFromNow(-3),
+      ai_brief: { topic: "Private notes: must not reach visitors." },
       content: [
         "<p>A policy that reads well can still return too much. The quickest check is to <strong>query as the visitor</strong>.</p>",
         "<h2>Read the table as anon</h2>",
