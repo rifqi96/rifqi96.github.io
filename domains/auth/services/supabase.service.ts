@@ -76,17 +76,17 @@ export const supabaseAuth = {
 
 // Whitelist methods
 export const supabaseWhitelist = {
-  // Check if an email is whitelisted
-  async isWhitelisted(email: string): Promise<boolean> {
+  /**
+   * Whether the signed-in user is whitelisted. Asks the same function as the
+   * row policies, so pages and data agree. Reading the `whitelist` table here
+   * would not work: only superadmins can.
+   */
+  async isWhitelisted(): Promise<boolean> {
     const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("whitelist")
-      .select("id")
-      .eq("email", email)
-      .single();
+    const { data, error } = await supabase.rpc("is_whitelisted_user");
 
-    if (error || !data) return false;
-    return true;
+    if (error) throw error;
+    return data === true;
   },
 
   // Get all whitelist entries
