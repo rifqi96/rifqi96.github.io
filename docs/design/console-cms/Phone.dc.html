@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post editor on a phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0}
+a{color:#50565c}a:hover{color:#0b7a72}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; display: flex; flex-direction: column; background: #ffffff; color: #111418; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 16px; line-height: 1.5; overflow: hidden">
+<header style="display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid #dedfdf">
+<a href="Content.dc.html" aria-label="Back to content" style="width: 44px; height: 44px; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"></path></svg></a>
+<span role="status" style="font-size: 14px; color: #50565c">Saved 10:42</span>
+<button type="button" style="margin-left: auto; min-height: 44px; padding: 0 12px; border: 0; background: none; font-weight: 500">Details</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: #0b7a72; color: #ffffff; font-weight: 600">Publish</button>
+</header>
+<main style="flex: 1; min-height: 0; padding: 22px 20px 0; display: flex; flex-direction: column; gap: 16px; overflow: hidden">
+<div style="flex: none; position: relative; height: 130px; border-radius: 6px; overflow: hidden; background: #123a40"><svg aria-hidden="true" width="350" height="130" viewBox="0 0 350 130" fill="none" stroke="#4fd1c5" stroke-width="2"><rect x="24" y="24" width="170" height="20" rx="3"></rect><rect x="24" y="54" width="170" height="20" rx="3" opacity=".4"></rect><rect x="24" y="84" width="170" height="20" rx="3" opacity=".4"></rect><path d="M200 34h54"></path><circle cx="276" cy="34" r="17"></circle><path d="M269 34l5 5 9-10"></path></svg></div>
+<h1 style="margin: 0; font-size: 32px; line-height: 1.08; letter-spacing: -0.025em; font-weight: 600">Row level security, tested as a visitor</h1>
+<p style="margin: 0; font-size: 18px; line-height: 1.45; color: #50565c">Policies look right until you read the table as someone else.</p>
+<p style="margin: 0; font-size: 17px; line-height: 1.7">A policy that reads well can still return too much. The quickest check is to <strong>query as the visitor</strong>.</p>
+<h2 style="margin: 6px 0 0; font-size: 23px; line-height: 1.25; font-weight: 600">Read the table as anon</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.7">Switch the role for one transaction:</p>
+</main>
+<div role="toolbar" aria-label="Formatting" style="display: flex; align-items: center; justify-content: space-between; padding: 6px 12px 22px; border-top: 1px solid #dedfdf; background: #f7f7f5">
+<button type="button" aria-label="Insert a block" style="width: 44px; height: 44px; border: 0; border-radius: 6px; background: #111418; color: #ffffff; display: grid; place-items: center"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"></path></svg></button>
+<button type="button" aria-label="Bold" style="width: 44px; height: 44px; border: 0; background: none; font-weight: 600">B</button>
+<button type="button" aria-label="Heading" style="width: 44px; height: 44px; border: 0; background: none; font-weight: 500">H</button>
+<button type="button" style="height: 44px; padding: 0 10px; border: 0; background: none">Link</button>
+<button type="button" style="height: 44px; padding: 0 10px; border: 0; background: none">Photo</button>
+<button type="button" style="height: 44px; padding: 0 10px; border: 0; background: none; color: #0b7a72; font-weight: 600">AI</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

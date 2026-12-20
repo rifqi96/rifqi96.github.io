@@ -84,13 +84,14 @@ rifqi96.github.io/
 - Responsive design with mobile-first approach
 - Interactive sections showcasing skills, experience, and projects
 - Animations and transitions for enhanced user experience
-- CSV-driven content for easy updates to projects and work experience
+- Projects and work experience edited in the console, or imported from CSV as drafts
 
 ### Blog System
 
 - Posts written in the console: rich text with images and code blocks, cover image, tags
 - Drafts, and scheduling: a post with a future date appears by itself at that time
 - AI writer for drafts and rewrites (shared with projects)
+- Signed in as superadmin, "Edit page" on a post or project edits it on the live page; visitors see changes after publishing
 - Public list with a tag filter (`/blog?tag=...`), a page per post with its own SEO metadata and canonical URL, and sitemap entries
 
 ### Margin Calculator
@@ -132,9 +133,10 @@ The route to this is `/margin-calculator`
 
 Contains components and logic specific to the console, including:
 
-- Projects management
-- Experience management
-- Media management
+- Home: continue the last draft, recent edits, and what needs attention
+- Content: posts, projects and experience in one list with search, filters and drag order
+- Media: every uploaded image, where it's used, upload and delete
+- ⌘K (Ctrl K) to find or create anything
 
 The route to this is `console.{domain}`
 
@@ -236,6 +238,8 @@ Composables are utility hooks that encapsulate reusable logic:
 - **useMarginCalculator**: Core logic for the margin calculator feature
 
 ## Deployment
+
+Apply new files in `supabase/migrations` to the hosted database before deploying the code that needs them (`npx supabase migration list`, then `npx supabase db push`).
 
 The site is configured for deployment through standard Nuxt 3 build processes. Refer to the [Nuxt deployment documentation](https://nuxt.com/docs/getting-started/deployment) for specific hosting options.
 

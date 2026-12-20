@@ -1,12 +1,19 @@
+import { draftService } from "@/domains/console/services/draft.service";
 import type { ProjectBrief } from "@/types/Ai";
 import type { Media } from "@/types/Media";
 import type { Project, ProjectMedia } from "@/types/Project";
 
-/** Fields the console can write (not the id, timestamps or joins) */
+/** Columns a draft holds and publishing writes, with the gallery */
 export type ProjectInput = Omit<
   Project,
-  "id" | "created_at" | "updated_at" | "media" | "gallery"
->;
+  | "id"
+  | "is_published"
+  | "order"
+  | "created_at"
+  | "updated_at"
+  | "media"
+  | "gallery"
+> & { gallery: { media_id: string; caption: string | null }[] };
 
 // Columns are listed instead of `*`: browser clients may not read `ai_brief`
 // with the row, as anyone who can see a project could then read it too. A new
@@ -52,42 +59,58 @@ export const projectService = {
     };
   },
 
-  // Create a new project
-  async createProject(project: ProjectInput) {
+  /** Add an empty, unpublished project for a draft to belong to */
+  async createProject() {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("projects")
-      .insert(project)
-      .select(COLUMNS)
+      .insert({ title: "Untitled", description: "", is_published: false })
+      .select("id")
       .single();
 
     if (error) throw error;
-    return data as unknown as Project;
+    return data.id as string;
   },
 
-  // Update a project
-  async updateProject(id: string, project: Partial<ProjectInput>) {
+  /** Save the list order: the first id gets order 1 */
+  async reorderProjects(ids: string[]) {
     const supabase = useSupabaseClient();
-    const { data, error } = await supabase
+    const results = await Promise.all(
+      ids.map((id, index) =>
+        supabase
+          .from("projects")
+          .update({ order: index + 1 })
+          .eq("id", id),
+      ),
+    );
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw failed.error;
+  },
+
+  /**
+   * Show a project on the home page or not, at once. Its draft has this column
+   * too and would undo it when it's published, so that changes first.
+   */
+  async setFeatured(id: string, isFeatured: boolean) {
+    const draft = await draftService.getDraft("project", id);
+    if (draft) {
+      await draftService.saveDraft(
+        "project",
+        id,
+        { ...draft.data, is_featured: isFeatured },
+        draft.revision,
+      );
+    }
+    const supabase = useSupabaseClient();
+    const { error } = await supabase
       .from("projects")
-      .update(project)
-      .eq("id", id)
-      .select(COLUMNS)
-      .single();
-
-    if (error) throw error;
-    return data as unknown as Project;
-  },
-
-  // Delete a project
-  async deleteProject(id: string) {
-    const supabase = useSupabaseClient();
-    const { error } = await supabase.from("projects").delete().eq("id", id);
+      .update({ is_featured: isFeatured })
+      .eq("id", id);
     if (error) throw error;
   },
 
-  // Import projects from CSV
-  async importFromCSV(projects: ProjectInput[]) {
+  /** Import projects from CSV: one insert, so either all rows or none */
+  async importFromCSV(projects: Partial<Project>[]) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("projects")
@@ -108,8 +131,6 @@ export const projectService = {
     return !data?.length;
   },
 
-  // Gallery
-
   async getGallery(projectId: string) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
@@ -123,47 +144,18 @@ export const projectService = {
     return data as ProjectMedia[];
   },
 
-  async addToGallery(projectId: string, mediaId: string, order: number) {
+  /** Every technology in use, in alphabetical order */
+  async getTechnologies() {
     const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("project_media")
-      .insert({ project_id: projectId, media_id: mediaId, order })
-      .select("*, media(*)")
-      .single();
-
-    if (error) throw error;
-    return data as ProjectMedia;
-  },
-
-  async updateGalleryCaption(id: string, caption: string | null) {
-    const supabase = useSupabaseClient();
-    const { error } = await supabase
-      .from("project_media")
-      .update({ caption })
-      .eq("id", id);
-    if (error) throw error;
-  },
-
-  /** Save the gallery order: the position in `ids` becomes `order` */
-  async reorderGallery(ids: string[]) {
-    const supabase = useSupabaseClient();
-    const results = await Promise.all(
-      ids.map((id, order) =>
-        supabase.from("project_media").update({ order }).eq("id", id),
-      ),
+    const [projects, experiences] = await Promise.all([
+      supabase.from("projects").select("technologies"),
+      supabase.from("work_experiences").select("technologies"),
+    ]);
+    if (projects.error) throw projects.error;
+    if (experiences.error) throw experiences.error;
+    const names = [...projects.data, ...experiences.data].flatMap(
+      (row) => (row.technologies as string[] | null) ?? [],
     );
-    const failed = results.find((result) => result.error);
-    if (failed?.error) throw failed.error;
-  },
-
-  /** Remove an image from the gallery and delete the file */
-  async removeFromGallery(item: Pick<ProjectMedia, "media_id">) {
-    const supabase = useSupabaseClient();
-    // Deleting the media row cascades to project_media and the storage file
-    const { error } = await supabase
-      .from("media")
-      .delete()
-      .eq("id", item.media_id);
-    if (error) throw error;
+    return [...new Set(names)].sort((a, b) => a.localeCompare(b));
   },
 };

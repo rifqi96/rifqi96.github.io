@@ -1,3 +1,4 @@
+import { mediaService } from "@/services/media.service";
 import type { ProjectPage, ProjectSummary } from "@/types/Project";
 
 // Columns are listed instead of `*`: the AI brief must not reach the public
@@ -57,3 +58,13 @@ export const projectService = {
     return data as unknown as ProjectPage | null;
   },
 };
+
+/** The uploaded cover, else the cover URL, else "" */
+export function getProjectCoverUrl(
+  project: Pick<ProjectSummary, "media" | "image_url">,
+): string {
+  if (project.media && mediaService.isValidMedia(project.media)) {
+    return mediaService.getPublicUrl(project.media);
+  }
+  return project.image_url || "";
+}

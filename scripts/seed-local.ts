@@ -316,7 +316,7 @@ async function main() {
   ];
   const { error: experienceError } = await supabase
     .from("work_experiences")
-    .insert(experiences);
+    .insert(experiences.map((entry) => ({ ...entry, is_published: true })));
   if (experienceError) fail("work experiences", experienceError);
 
   // Blog posts in each state (cleared and recreated)

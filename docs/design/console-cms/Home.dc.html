@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Console home</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#f7f7f5}
+a{color:#111418}a:hover{color:#0b7a72}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible{outline:2px solid #0b7a72;outline-offset:2px}
+.n:hover{background:#e4e6e7}
+.r:hover{background:#eef0f2}
+</style>
+</helmet>
+<div style="min-height: 800px; display: flex; flex-wrap: wrap; background: #f7f7f5; color: #111418; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<nav aria-label="Console" style="flex: 1 1 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; background: #eef0f2">
+<p style="margin: 0 12px 14px; font-size: 18px; font-weight: 600">rifqi.dev</p>
+<button type="button" style="min-height: 44px; margin-bottom: 10px; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; color: #50565c"><span>Find or create</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">⌘K</span></button>
+<a class="n" href="Home.dc.html" aria-current="page" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; background: #ffffff; font-weight: 600; text-decoration: none">Home</a>
+<a class="n" href="Content.dc.html" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; text-decoration: none">Content</a>
+<a class="n" href="#media" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; text-decoration: none">Media</a>
+<a class="n" href="#settings" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; text-decoration: none">Settings</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600">Pick up where you left off</h1>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; font-weight: 500">New project</button>
+<button type="button" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: #0b7a72; color: #ffffff; font-weight: 600">New post</button>
+</div>
+</div>
+
+<a href="Main.dc.html" style="display: flex; flex-wrap: wrap; border-radius: 10px; overflow: hidden; background: #123a40; color: #ffffff; text-decoration: none">
+<div style="flex: 3 1 380px; box-sizing: border-box; padding: 32px; display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 14px; color: #9fe3db">Post, edited 10:42, 2 unpublished changes</span>
+<span style="font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; font-weight: 600">Row level security, tested as a visitor</span>
+<span style="max-width: 52ch; font-size: 16px; color: #d4e4e4">Policies look right until you read the table as someone else.</span>
+<span style="margin-top: 14px; display: inline-flex; align-items: center; align-self: flex-start; min-height: 44px; padding: 0 18px; border-radius: 6px; background: #ffffff; color: #111418; font-weight: 600">Continue editing</span>
+</div>
+<div aria-hidden="true" style="flex: 2 1 280px; min-height: 210px; display: grid; place-items: center">
+<svg width="300" height="170" viewBox="0 0 300 170" fill="none" stroke="#4fd1c5" stroke-width="2"><rect x="10" y="26" width="180" height="26" rx="3"></rect><rect x="10" y="66" width="180" height="26" rx="3" opacity=".4"></rect><rect x="10" y="106" width="180" height="26" rx="3" opacity=".4"></rect><path d="M198 39h44"></path><circle cx="266" cy="39" r="20"></circle><path d="M258 39l6 6 11-13"></path></svg>
+</div>
+</a>
+
+<div style="display: flex; flex-wrap: wrap; gap: 40px">
+<section style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0 0 8px; font-size: 18px; font-weight: 600">Recently edited</h2>
+<sc-for list="{{ recent }}" as="r" hint-placeholder-count="4">
+<a class="r" href="Main.dc.html" style="min-height: 56px; box-sizing: border-box; padding: 8px 12px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 6px; text-decoration: none"><span style="min-width: 0"><span style="display: block; font-weight: 500">{{r.title}}</span><span style="display: block; font-size: 14px; color: #50565c">{{r.kind}}</span></span><span style="flex: none; font-size: 14px; color: #50565c">{{r.when}}</span></a>
+</sc-for>
+</section>
+<section style="flex: 1 1 340px; min-width: 0">
+<h2 style="margin: 0 0 8px; font-size: 18px; font-weight: 600">Needs attention</h2>
+<sc-for list="{{ todo }}" as="t" hint-placeholder-count="3">
+<a class="r" href="Content.dc.html" style="min-height: 56px; box-sizing: border-box; padding: 8px 12px; margin: 0 -12px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-radius: 6px; text-decoration: none"><span style="min-width: 0"><span style="display: block; font-weight: 500">{{t.title}}</span><span style="display: block; font-size: 14px; color: #50565c">{{t.why}}</span></span><span style="flex: none; font-size: 14px; font-weight: 500; color: #0b7a72">{{t.act}}</span></a>
+</sc-for>
+</section>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":800}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+recent: [
+{ title: 'Data Dashboard', kind: 'Project, live', when: 'Today' },
+{ title: 'Draft post', kind: 'Post, draft', when: 'Yesterday' },
+{ title: 'Story Platform', kind: 'Project, live', when: '12 Dec' },
+{ title: 'Company A', kind: 'Experience, current role', when: '2 Dec' }
+],
+todo: [
+{ title: 'Scheduled post', why: 'Goes live 19 January, no cover image', act: 'Add cover' },
+{ title: 'Row level security, tested as a visitor', why: 'One image has no description', act: 'Describe it' },
+{ title: 'Draft Project', why: 'Draft, untouched for a month', act: 'Open' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

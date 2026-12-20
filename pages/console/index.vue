@@ -1,198 +1,319 @@
 <script setup lang="ts">
-import { blogPostService as blogService } from "@/domains/console/services/blogPost.service";
-import { projectService } from "@/domains/console/services/project.service";
-import { userService } from "@/domains/console/services/user.service";
-import { experienceService } from "@/domains/console/services/workExperience.service";
-import { whitelistService } from "@/domains/console/services/whitelist.service";
+import ContentThumb from "@/domains/console/components/ContentThumb.vue";
+import { useContentItems } from "@/domains/console/composables/useContentItems";
+import { getAttentionPoints } from "@/domains/console/utils/contentAttention";
+import {
+  CONTENT_TYPES,
+  getEditRoute,
+  getNewRoute,
+} from "@/domains/console/utils/contentTypes";
+import type { ContentItem, ContentStatus } from "@/types/Content";
+import { formatEdited, formatEditedInText } from "@/utils/date.util";
 
-// Dashboard page
+/** Where you left off, what you edited lately and what needs a look */
 
-// SEO metadata
 useHead({
-  title: "Admin Dashboard",
+  title: "Console",
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
 
-// Dashboard stats
-const stats = ref({
-  blogPosts: 0,
-  projects: 0,
-  workExperiences: 0,
-  users: 0,
-  whitelistedUsers: 0,
-});
+const RECENT_COUNT = 5;
+const ATTENTION_COUNT = 5;
 
-// Loading state
-const loading = ref(true);
-const error = ref<string | null>(null);
+const { items, isLoaded, loadError, load } = useContentItems();
+onMounted(load);
 
-// Load dashboard data
-const loadDashboardData = async () => {
-  loading.value = true;
-  error.value = null;
+const byDate = computed(() =>
+  [...items.value].sort((a, b) => b.editedAt.localeCompare(a.editedAt)),
+);
+const isUnfinished = (item: ContentItem) =>
+  item.hasChanges || item.status === "draft";
+/** The last thing that isn't published yet, or else the last edit */
+const resume = computed(
+  () => byDate.value.find(isUnfinished) ?? byDate.value[0],
+);
+const recent = computed(() =>
+  byDate.value
+    .filter((item) => item.id !== resume.value?.id)
+    .slice(0, RECENT_COUNT),
+);
+const attention = computed(() => getAttentionPoints(items.value));
 
-  try {
-    // Fetch data in parallel
-    const [posts, projects, experiences, users, whitelistedUsers] =
-      await Promise.all([
-        blogService.getAllPosts(),
-        projectService.getAllProjects(),
-        experienceService.getAllExperiences(),
-        userService.getAllUsers(),
-        whitelistService.getAllEntries(),
-      ]);
-
-    // Update stats
-    stats.value = {
-      blogPosts: posts.length,
-      projects: projects.length,
-      workExperiences: experiences.length,
-      users: users.length,
-      whitelistedUsers: whitelistedUsers.length,
-    };
-  } catch (err: any) {
-    console.error("Failed to load dashboard data:", err);
-    error.value = err.message || "Failed to load dashboard data";
-  } finally {
-    loading.value = false;
-  }
+const STATUS: Record<ContentStatus, string> = {
+  draft: "draft",
+  scheduled: "scheduled",
+  coming_soon: "coming soon",
+  live: "live",
 };
 
-// Load data on mount
-onMounted(async () => {
-  await loadDashboardData();
-});
+const describe = (item: ContentItem) => {
+  const state =
+    item.hasChanges && item.status !== "draft"
+      ? "unpublished changes"
+      : STATUS[item.status];
+  return `${CONTENT_TYPES[item.type].name}, ${state}`;
+};
 </script>
 
 <template>
-  <div>
-    <h1 class="text-h4 mb-6">Admin Dashboard</h1>
-
-    <v-alert v-if="error" type="error" class="mb-6">
-      {{ error }}
-      <div class="mt-2">
-        <v-btn color="white" @click="loadDashboardData" size="small"
-          >Retry</v-btn
+  <div class="console-page home">
+    <header class="console-header">
+      <h1>
+        {{
+          resume && isUnfinished(resume) ? "Pick up where you left off" : "Home"
+        }}
+      </h1>
+      <div class="console-actions">
+        <v-btn variant="outlined" size="large" :to="getNewRoute('project')">
+          New project
+        </v-btn>
+        <v-btn
+          color="primary"
+          variant="flat"
+          size="large"
+          :to="getNewRoute('blog_post')"
         >
+          New post
+        </v-btn>
       </div>
+    </header>
+
+    <v-alert v-if="loadError" type="error" variant="tonal" role="alert">
+      {{ loadError }}
+      <template #append>
+        <v-btn variant="text" @click="load">Try again</v-btn>
+      </template>
     </v-alert>
 
-    <!-- Dashboard stats -->
-    <v-row class="d-flex flex-wrap">
-      <v-col
-        v-for="(stat, key) in [
-          {
-            key: 'blogPosts',
-            title: 'Blog Posts',
-            icon: 'mdi-post',
-            color: 'primary',
-          },
-          {
-            key: 'projects',
-            title: 'Projects',
-            icon: 'mdi-briefcase',
-            color: 'secondary',
-          },
-          {
-            key: 'workExperiences',
-            title: 'Work Experience',
-            icon: 'mdi-account-tie',
-            color: 'warning',
-          },
-          {
-            key: 'users',
-            title: 'Users',
-            icon: 'mdi-account-group',
-            color: 'info',
-          },
-          {
-            key: 'whitelistedUsers',
-            title: 'Whitelisted Users',
-            icon: 'mdi-account-check',
-            color: 'success',
-          },
-        ]"
-        :key="key"
-        cols="12"
-        sm="6"
-        style="flex: 1 1 0; min-width: 200px"
-      >
-        <v-card :loading="loading" class="h-100">
-          <v-card-item>
-            <template v-slot:prepend>
-              <v-icon :color="stat.color" size="large">{{ stat.icon }}</v-icon>
-            </template>
-            <v-card-title>{{ stat.title }}</v-card-title>
-            <v-card-subtitle class="text-h4 mt-2">
-              {{ stats[stat.key as keyof typeof stats] }}
-            </v-card-subtitle>
-          </v-card-item>
-        </v-card>
-      </v-col>
-    </v-row>
+    <v-progress-linear
+      v-if="!isLoaded && !loadError"
+      indeterminate
+      color="primary"
+      aria-label="Loading"
+    />
+    <p v-else-if="isLoaded && !resume">
+      Nothing here yet. Write your first post, or add a project.
+    </p>
 
-    <!-- Quick links -->
-    <h2 class="text-h5 mt-8 mb-4">Quick Actions</h2>
-    <v-row class="d-flex flex-wrap">
-      <v-col
-        v-for="action in [
-          {
-            title: 'New Blog Post',
-            icon: 'mdi-pencil',
-            to: '/blog/new',
-            color: 'primary',
-          },
-          {
-            title: 'New Project',
-            icon: 'mdi-plus-circle',
-            to: '/projects/new',
-            color: 'secondary',
-          },
-          {
-            title: 'Manage Work Experience',
-            icon: 'mdi-briefcase',
-            to: '/experience',
-            color: 'success',
-          },
-          {
-            title: 'Manage Users',
-            icon: 'mdi-account-cog',
-            to: '/users',
-            color: 'info',
-          },
-          {
-            title: 'Site Settings',
-            icon: 'mdi-cog',
-            to: '/settings',
-            color: 'warning',
-          },
-        ]"
-        :key="action.title"
-        cols="12"
-        sm="6"
-        style="flex: 1 1 0; min-width: 200px"
-      >
-        <v-card :to="action.to" hover class="h-100">
-          <v-card-item>
-            <template v-slot:prepend>
-              <v-icon :color="action.color" size="large">{{
-                action.icon
-              }}</v-icon>
-            </template>
-            <v-card-title>{{ action.title }}</v-card-title>
-          </v-card-item>
-        </v-card>
-      </v-col>
-    </v-row>
+    <template v-else-if="isLoaded && resume">
+      <NuxtLink :to="getEditRoute(resume)" class="resume">
+        <span class="resume-text">
+          <span class="resume-state">
+            {{ describe(resume) }}. Edited
+            {{ formatEditedInText(resume.editedAt) }}
+          </span>
+          <span class="resume-title">{{ resume.title }}</span>
+          <span v-if="resume.detail" class="resume-detail">
+            {{ resume.detail }}
+          </span>
+          <span class="resume-action">
+            {{ isUnfinished(resume) ? "Continue editing" : "Edit" }}
+          </span>
+        </span>
+        <img
+          v-if="resume.image && resume.type !== 'work_experience'"
+          :src="resume.image"
+          alt=""
+          class="resume-image"
+        />
+      </NuxtLink>
+
+      <div class="columns">
+        <section v-if="recent.length">
+          <h2>Recently edited</h2>
+          <ul role="list">
+            <li v-for="item in recent" :key="item.id">
+              <NuxtLink :to="getEditRoute(item)" class="line">
+                <ContentThumb :item="item" />
+                <span class="line-text">
+                  <span class="line-title">{{ item.title }}</span>
+                  <span class="line-note">{{ describe(item) }}</span>
+                </span>
+                <span class="line-note line-end">
+                  {{ formatEdited(item.editedAt) }}
+                </span>
+              </NuxtLink>
+            </li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>Needs attention</h2>
+          <p v-if="!attention.length" class="line-note">
+            Nothing. Everything on the site looks complete.
+          </p>
+          <ul v-else role="list">
+            <li
+              v-for="point in attention.slice(0, ATTENTION_COUNT)"
+              :key="point.item.id"
+            >
+              <NuxtLink
+                :to="getEditRoute(point.item, point.field)"
+                class="line"
+              >
+                <span class="line-text">
+                  <span class="line-title">{{ point.item.title }}</span>
+                  <span class="line-note">{{ point.reason }}</span>
+                </span>
+                <span class="line-action line-end">{{ point.action }}</span>
+              </NuxtLink>
+            </li>
+          </ul>
+          <p v-if="attention.length > ATTENTION_COUNT" class="line-note">
+            And {{ attention.length - ATTENTION_COUNT }} more
+          </p>
+        </section>
+      </div>
+    </template>
   </div>
 </template>
 
 <style scoped>
-.v-card {
-  transition: transform 0.2s ease;
+.home {
+  gap: 32px;
 }
 
-.v-card:hover {
-  transform: translateY(-5px);
+.resume {
+  display: flex;
+  flex-wrap: wrap;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #123a40;
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.resume-text {
+  display: flex;
+  flex: 3 1 380px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+  padding: 32px;
+}
+
+.resume-state {
+  font-size: 0.875rem;
+  color: #9fe3db;
+}
+
+.resume-title {
+  max-width: 100%;
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  overflow-wrap: break-word;
+}
+
+.resume-detail {
+  color: #d4e4e4;
+}
+
+.resume-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-top: 14px;
+  padding: 0 18px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #111418;
+  font-weight: 600;
+}
+
+.resume:hover .resume-action {
+  background: #dff0ee;
+}
+
+.resume-image {
+  flex: 2 1 280px;
+  width: 0;
+  max-height: 300px;
+  object-fit: cover;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+  gap: 32px 40px;
+}
+
+.columns section {
+  min-width: 0;
+}
+
+.columns h2 {
+  margin-bottom: 8px;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.columns ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  margin: 0 -12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  color: var(--rr-text);
+  text-decoration: none;
+}
+
+.line:hover {
+  background: var(--rr-raised);
+}
+
+.line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.line-title,
+.line-text .line-note {
+  display: block;
+}
+
+.line-title {
+  font-weight: 500;
+}
+
+.line-note {
+  font-size: 0.875rem;
+  color: var(--rr-muted);
+}
+
+.line-end {
+  flex: none;
+}
+
+.line-action {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--rr-accent);
+}
+
+@media (max-width: 600px) {
+  .resume-text {
+    padding: 24px 20px;
+  }
+
+  .resume-title {
+    font-size: 1.5rem;
+  }
+
+  /* Short, and above the text of a narrow card there's no room for it */
+  .resume-image {
+    width: 100%;
+    max-height: 160px;
+  }
 }
 </style>

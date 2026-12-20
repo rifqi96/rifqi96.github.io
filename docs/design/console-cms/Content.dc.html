@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content list</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#f7f7f5}
+a{color:#111418}a:hover{color:#0b7a72}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0b7a72;outline-offset:2px}
+.n:hover{background:#e4e6e7}
+.t{border-collapse:separate;border-spacing:0;overflow:clip}
+.t td,.t th{border-bottom:1px solid #dedfdf;text-align:left;vertical-align:middle}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+.t tbody tr:hover{background:#f7f7f5}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-wrap: wrap; background: #f7f7f5; color: #111418; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<nav aria-label="Console" style="flex: 1 1 216px; box-sizing: border-box; padding: 20px 12px; display: flex; flex-direction: column; gap: 4px; background: #eef0f2">
+<p style="margin: 0 12px 14px; font-size: 18px; font-weight: 600">rifqi.dev</p>
+<button type="button" style="min-height: 44px; margin-bottom: 10px; padding: 0 12px; display: flex; justify-content: space-between; align-items: center; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; color: #50565c"><span>Find or create</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px">⌘K</span></button>
+<a class="n" href="Home.dc.html" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; text-decoration: none">Home</a>
+<a class="n" href="Content.dc.html" aria-current="page" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; background: #ffffff; font-weight: 600; text-decoration: none">Content</a>
+<a class="n" href="#media" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; text-decoration: none">Media</a>
+<a class="n" href="#settings" style="min-height: 44px; display: flex; align-items: center; padding: 0 12px; border-radius: 6px; text-decoration: none">Settings</a>
+</nav>
+
+<main style="flex: 999 1 560px; min-width: 0; box-sizing: border-box; padding: 28px 32px 48px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px">
+<h1 style="margin: 0; font-size: 32px; line-height: 1.1; letter-spacing: -0.02em; font-weight: 600">Projects</h1>
+<button type="button" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: #0b7a72; color: #ffffff; font-weight: 600">New project</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; border-bottom: 1px solid #dedfdf">
+<button type="button" style="min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #50565c">Posts 4</button>
+<button type="button" aria-current="true" style="min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid #0b7a72; background: none; font-weight: 600">Projects 5</button>
+<button type="button" style="min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: #50565c">Experience 3</button>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px">
+<input aria-label="Search projects" value="{{q}}" onInput="{{ search }}" placeholder="Search by title or technology" style="flex: 1 1 240px; max-width: 340px; box-sizing: border-box; height: 44px; padding: 0 14px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff">
+<sc-for list="{{ filters }}" as="f" hint-placeholder-count="4">
+<button type="button" onClick="{{ f.pick }}" aria-pressed="{{ f.on }}" style="min-height: 44px; padding: 0 14px; border: 1px solid {{f.line}}; border-radius: 6px; background: {{f.bg}}; color: {{f.ink}}; font-weight: 500">{{f.label}}</button>
+</sc-for>
+<span style="margin-left: auto; font-size: 14px; color: #50565c">Drag a row to change its place on the site</span>
+</div>
+
+<div style="overflow-x: auto; border: 1px solid #dedfdf; border-radius: 8px; background: #ffffff">
+<table class="t" style="width: 100%; min-width: 780px">
+<thead>
+<tr>
+<th scope="col" style="width: 5%; padding: 12px 8px 12px 16px"><span style="font-size: 13px; font-weight: 500; color: #50565c">#</span></th>
+<th scope="col" style="width: 45%; padding: 12px 16px; font-size: 13px; font-weight: 500; color: #50565c">Project</th>
+<th scope="col" style="width: 18%; padding: 12px 16px; font-size: 13px; font-weight: 500; color: #50565c">On the site</th>
+<th scope="col" style="width: 14%; padding: 12px 16px; font-size: 13px; font-weight: 500; color: #50565c">Home page</th>
+<th scope="col" style="width: 18%; padding: 12px 16px; font-size: 13px; font-weight: 500; color: #50565c">Edited</th>
+</tr>
+</thead>
+<tbody>
+<sc-for list="{{ rows }}" as="r" hint-placeholder-count="5">
+<tr>
+<td style="padding: 12px 8px 12px 16px; font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #50565c">{{r.n}}</td>
+<th scope="row" style="padding: 12px 16px; font-weight: 400"><div style="display: flex; align-items: center; gap: 14px"><span aria-hidden="true" style="flex: none; width: 64px; height: 42px; border-radius: 4px; background: {{r.cover}}"></span><div style="min-width: 0"><a href="Main.dc.html" style="font-size: 16px; font-weight: 600; text-decoration: none">{{r.title}}</a><div style="font-size: 14px; color: #50565c">{{r.tech}}</div></div></div></th>
+<td style="padding: 12px 16px"><span style="display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px; border-radius: 99px; background: {{r.bg}}; color: {{r.ink}}; font-size: 14px; font-weight: 500"><span style="width: 7px; height: 7px; border-radius: 50%; box-sizing: border-box; border: 2px solid {{r.ink}}; background: {{r.dot}}"></span>{{r.state}}</span></td>
+<td style="padding: 12px 16px"><button type="button" onClick="{{ r.star }}" aria-pressed="{{ r.featured }}" style="min-height: 44px; padding: 0 12px; margin-left: -12px; border: 0; border-radius: 6px; background: none; color: {{r.starInk}}; font-weight: 500">{{r.starLabel}}</button></td>
+<td style="padding: 12px 16px; color: #50565c">{{r.edited}}</td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+<sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; color: #50565c">No projects match. Clear the search or choose All.</p>
+</sc-if>
+<p style="margin: 0; font-size: 13px; color: #50565c">Sample content from the local seed. Click the “Home page” column to feature a project without opening it.</p>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+state = { q: '', filter: 'All', stars: { a: true, b: true, c: true } };
+renderVals() {
+const s = this.state;
+const look = {
+'Live': { bg: '#dff0ee', ink: '#095e58', dot: '#095e58' },
+'Coming soon': { bg: '#e3ebf7', ink: '#1f4e87', dot: '#1f4e87' },
+'Draft': { bg: '#eceded', ink: '#50565c', dot: 'transparent' }
+};
+const data = [
+{ id: 'a', n: 1, title: 'Data Dashboard', tech: 'Vue 3, TypeScript, D3.js', state: 'Live', edited: 'Today, 10:42', cover: '#123a40' },
+{ id: 'b', n: 2, title: 'Story Platform', tech: 'Nuxt 3, Laravel, AWS', state: 'Live', edited: '12 Dec', cover: '#2b3a67' },
+{ id: 'c', n: 3, title: 'AI Assistant', tech: 'Python, FastAPI', state: 'Live', edited: '3 Dec', cover: '#5a3a5e' },
+{ id: 'd', n: 4, title: 'Coming Soon Tool', tech: 'Vue.js, Python', state: 'Coming soon', edited: '28 Nov', cover: '#7a5230' },
+{ id: 'e', n: 5, title: 'Draft Project', tech: 'Laravel', state: 'Draft', edited: '20 Nov', cover: '#8a9096' }
+];
+const q = s.q.trim().toLowerCase();
+const rows = data.filter((r) => (s.filter === 'All' || r.state === s.filter) && (r.title + ' ' + r.tech).toLowerCase().includes(q)).map((r) => {
+const on = !!s.stars[r.id];
+return { ...r, ...look[r.state], featured: on, starLabel: on ? 'Featured' : 'Feature', starInk: on ? '#095e58' : '#50565c', star: () => this.setState({ stars: { ...s.stars, [r.id]: !on } }) };
+});
+return {
+q: s.q,
+search: (e) => this.setState({ q: e.target.value }),
+rows,
+empty: rows.length === 0,
+filters: ['All', 'Live', 'Coming soon', 'Draft'].map((label) => {
+const on = s.filter === label;
+return { label, on, line: on ? '#111418' : '#c6c9cb', bg: on ? '#111418' : '#ffffff', ink: on ? '#ffffff' : '#111418', pick: () => this.setState({ filter: label }) };
+})
+};
+}
+}
+</script>
+</body>
+</html>

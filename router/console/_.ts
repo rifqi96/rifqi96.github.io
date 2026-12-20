@@ -18,6 +18,18 @@ const routes: RouteRecordRaw[] = [
     },
   },
   {
+    path: "/console/media",
+    name: "console-media",
+    component: () => import("~/pages/console/media.vue"),
+    meta: {
+      layout: "console",
+      title: "Media",
+      middleware: ["auth"],
+      requiredRole: UserRole.SUPERADMIN,
+      requireWhitelist: true,
+    },
+  },
+  {
     path: "/console/settings",
     name: "console-settings",
     component: () => import("~/pages/console/settings.vue"),

@@ -23,3 +23,7 @@
 - **Models/Types**: Define in dedicated files under `models/` and `types/` directories
 
 This project is a Vue 3 application using TypeScript, Vite, ESLint, and Prettier with Vuetify components.
+
+## Console CMS Redesign
+- `docs/review/console-ux.md` - UX review, target design and order of work; read it before changing the console
+- `docs/design/console-cms/` - Source files of the mockups (one HTML file per screen)

@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post editor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+body{margin:0;background:#f7f7f5}
+a{color:#0b7a72}a:hover{color:#095e58}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #0b7a72;outline-offset:2px}
+.q:hover{background:#eef0f2}
+</style>
+</helmet>
+<div style="min-height: 1300px; display: flex; flex-direction: column; background: #f7f7f5; color: #111418; font-family: 'Inter Tight', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 10px 20px; background: #ffffff; border-bottom: 1px solid #dedfdf; position: relative; z-index: 5">
+<a href="Content.dc.html" style="display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding-right: 8px; color: #50565c; text-decoration: none">
+<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 5l-7 7 7 7"></path></svg>Posts</a>
+<span style="font-weight: 500">Row level security, tested as a visitor</span>
+<span style="display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; background: #dff0ee; color: #095e58; font-size: 13px; font-weight: 500"><span style="width: 7px; height: 7px; border-radius: 50%; background: #0b7a72"></span>{{status}}</span>
+<span role="status" style="font-size: 13px; color: #50565c">{{saved}}</span>
+<div style="margin-left: auto; display: flex; align-items: center; gap: 8px">
+<button class="q" type="button" aria-label="Undo" style="width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; display: grid; place-items: center"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"></path></svg></button>
+<button class="q" type="button" onClick="{{ togglePanel }}" aria-pressed="{{ panel }}" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: none; font-weight: 500">Details</button>
+<button class="q" type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; font-weight: 500">Preview</button>
+<button type="button" onClick="{{ togglePublish }}" aria-expanded="{{ publishing }}" style="min-height: 44px; padding: 0 18px; border: 0; border-radius: 6px; background: #0b7a72; color: #ffffff; font-weight: 600">{{action}}</button>
+</div>
+
+<sc-if value="{{ publishing }}" hint-placeholder-val="{{ false }}">
+<section aria-label="Publish changes" style="position: absolute; right: 20px; top: 66px; width: 340px; padding: 20px; background: #ffffff; border: 1px solid #c6c9cb; border-radius: 10px; box-shadow: 0 16px 40px rgba(17,20,24,.16); display: flex; flex-direction: column; gap: 14px">
+<h2 style="margin: 0; font-size: 18px; font-weight: 600">Publish 2 changes</h2>
+<ul style="margin: 0; padding-left: 18px; color: #50565c">
+<li>Description reworded</li>
+<li>One paragraph added under “What to look for”</li>
+</ul>
+<p style="margin: 0; font-size: 14px; color: #50565c">Readers see the current version until you publish.</p>
+<div style="display: flex; gap: 8px">
+<button type="button" onClick="{{ publish }}" style="flex: 1; min-height: 44px; border: 0; border-radius: 6px; background: #0b7a72; color: #ffffff; font-weight: 600">Publish now</button>
+<button class="q" type="button" style="flex: 1; min-height: 44px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; font-weight: 500">Schedule…</button>
+</div>
+<button class="q" type="button" onClick="{{ togglePublish }}" style="min-height: 44px; border: 0; border-radius: 6px; background: none; color: #50565c">Keep editing</button>
+</section>
+</sc-if>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap">
+<main style="flex: 999 1 560px; min-width: 0; background: #ffffff; padding: 40px 24px 72px">
+<article style="max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px">
+<div style="position: relative; height: 168px; border-radius: 6px; overflow: hidden; background: #123a40">
+<svg aria-hidden="true" width="100%" height="168" viewBox="0 0 720 168" preserveAspectRatio="xMidYMid slice"><rect width="720" height="168" fill="#123a40"></rect><g fill="none" stroke="#4fd1c5" stroke-width="2"><rect x="72" y="34" width="250" height="22" rx="3"></rect><rect x="72" y="68" width="250" height="22" rx="3" opacity=".35"></rect><rect x="72" y="102" width="250" height="22" rx="3" opacity=".35"></rect><path d="M330 45h110"></path><circle cx="468" cy="45" r="22"></circle><path d="M459 45l7 7 12-14"></path></g></svg>
+<div style="position: absolute; right: 12px; bottom: 12px; display: flex; gap: 8px">
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 6px; background: #ffffff; font-size: 14px; font-weight: 500">Replace cover</button>
+</div>
+</div>
+<h1 style="margin: 0; font-size: 44px; line-height: 1.06; letter-spacing: -0.025em; font-weight: 600">Row level security, tested as a visitor</h1>
+<p style="margin: 0; font-size: 20px; line-height: 1.45; color: #50565c">Policies look right until you read the table as someone else. A short routine that catches the mistakes.</p>
+<hr style="width: 100%; height: 1px; margin: 4px 0; border: 0; background: #dedfdf">
+<p style="margin: 0; font-size: 17px; line-height: 1.75">A policy that reads well can still return too much. The quickest check is to <strong>query as the visitor</strong>.</p>
+<h2 style="margin: 14px 0 0; font-size: 26px; line-height: 1.25; font-weight: 600">Read the table as anon</h2>
+<pre style="margin: 0; padding: 16px 18px; overflow-x: auto; border: 1px solid #dedfdf; border-radius: 6px; background: #eef0f2; font: 14px/1.7 'JetBrains Mono', monospace">begin;
+set local role anon;
+select id, title from blog_posts;
+rollback;</pre>
+<h2 style="margin: 14px 0 0; font-size: 26px; line-height: 1.25; font-weight: 600">What to look for</h2>
+<div style="position: relative; padding-top: 8px">
+<div role="toolbar" aria-label="Format selection" style="display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px; margin-bottom: 8px; padding: 3px; border-radius: 8px; background: #111418; color: #ffffff">
+<button type="button" aria-label="Bold" style="width: 44px; height: 44px; border: 0; background: none; font-weight: 600">B</button>
+<button type="button" aria-label="Italic" style="width: 44px; height: 44px; border: 0; background: none; font-style: italic">I</button>
+<button type="button" aria-label="Code" style="width: 44px; height: 44px; border: 0; background: none; font-family: 'JetBrains Mono', monospace; font-size: 13px">&lt;/&gt;</button>
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; background: none">Link</button>
+<span style="width: 1px; height: 22px; background: #50565c"></span>
+<button type="button" style="height: 44px; padding: 0 12px; border: 0; background: none; color: #81e6d9; font-weight: 500">Rewrite with AI</button>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.75">Drafts and scheduled posts should never come back. <span style="background: #c4e6e2">Columns with private notes are easier to miss</span>, because the row itself is allowed. See the <a href="#look">column grants</a>.</p>
+</div>
+<div id="look" style="position: relative; min-height: 262px">
+<p style="margin: 0; font-size: 17px; line-height: 1.75; color: #111418">/<span style="display: inline-block; width: 1px; height: 20px; margin-left: 2px; vertical-align: -4px; background: #0b7a72"></span></p>
+<div role="menu" aria-label="Insert a block" style="position: absolute; left: 0; top: 36px; width: 300px; padding: 6px; border: 1px solid #c6c9cb; border-radius: 10px; background: #ffffff; box-shadow: 0 12px 32px rgba(17,20,24,.14)">
+<sc-for list="{{ blocks }}" as="b" hint-placeholder-count="4">
+<button class="q" type="button" role="menuitem" style="width: 100%; min-height: 48px; display: flex; justify-content: space-between; align-items: center; padding: 0 12px; border: 0; border-radius: 6px; background: {{b.bg}}; text-align: left"><span style="font-weight: 500">{{b.label}}</span><span style="font-family: 'JetBrains Mono', monospace; font-size: 13px; color: #50565c">{{b.key}}</span></button>
+</sc-for>
+</div>
+</div>
+</article>
+</main>
+
+<sc-if value="{{ panel }}" hint-placeholder-val="{{ true }}">
+<aside aria-label="Post details" style="flex: 1 1 320px; max-width: 100%; box-sizing: border-box; padding: 28px 24px; border-left: 1px solid #dedfdf; display: flex; flex-direction: column; gap: 26px">
+<section style="display: flex; flex-direction: column; gap: 12px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Details</h2>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #50565c">Address
+<input value="/blog/row-level-security" style="box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; color: #111418; font-family: 'JetBrains Mono', monospace; font-size: 14px"></label>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #50565c">Published
+<input value="17 Dec 2026, 15:39" style="box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; color: #111418; font-size: 15px"></label>
+<label style="display: flex; flex-direction: column; gap: 5px; font-size: 14px; color: #50565c">Tags
+<input value="supabase, postgres" style="box-sizing: border-box; width: 100%; height: 44px; padding: 0 12px; border: 1px solid #c6c9cb; border-radius: 6px; background: #ffffff; color: #111418; font-size: 15px"></label>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">In search results</h2>
+<div style="padding: 14px; border: 1px solid #dedfdf; border-radius: 6px; background: #ffffff">
+<p style="margin: 0; font-size: 13px; color: #50565c">rifqi.dev › blog</p>
+<p style="margin: 2px 0; font-size: 17px; line-height: 1.3; color: #1a3fb0">Row level security, tested as a visitor</p>
+<p style="margin: 0; font-size: 14px; color: #50565c">Policies look right until you read the table as someone else. A short routine that…</p>
+</div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 8px">
+<h2 style="margin: 0; font-size: 16px; font-weight: 600">Before you publish</h2>
+<sc-for list="{{ checks }}" as="c" hint-placeholder-count="4">
+<p style="margin: 0; display: flex; justify-content: space-between; gap: 12px; font-size: 14px"><span>{{c.label}}</span><span style="color: {{c.color}}; font-weight: 500">{{c.state}}</span></p>
+</sc-for>
+</section>
+<section style="display: flex; flex-direction: column; gap: 4px">
+<h2 style="margin: 0 0 4px; font-size: 16px; font-weight: 600">History</h2>
+<sc-for list="{{ history }}" as="h" hint-placeholder-count="3">
+<button class="q" type="button" style="min-height: 44px; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 -10px; padding: 0 10px; border: 0; border-radius: 6px; background: none; font-size: 14px; text-align: left"><span>{{h.what}}</span><span style="color: #50565c">{{h.when}}</span></button>
+</sc-for>
+</section>
+</aside>
+</sc-if>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+state = { panel: true, publishing: false, done: false };
+renderVals() {
+const s = this.state;
+return {
+panel: s.panel,
+publishing: s.publishing,
+status: s.done ? 'Live' : 'Live, 2 unpublished changes',
+saved: s.done ? 'Published just now' : 'Draft saved 10:42',
+action: s.done ? 'Published' : 'Publish changes',
+togglePanel: () => this.setState({ panel: !s.panel }),
+togglePublish: () => this.setState({ publishing: !s.publishing && !s.done }),
+publish: () => this.setState({ done: true, publishing: false }),
+blocks: [
+{ label: 'Image', key: 'drop or paste', bg: '#eef0f2' },
+{ label: 'Code block', key: '```', bg: 'transparent' },
+{ label: 'Heading', key: '##', bg: 'transparent' },
+{ label: 'Draft with AI', key: 'from notes', bg: 'transparent' }
+],
+checks: [
+{ label: 'Description', state: 'Done', color: '#095e58' },
+{ label: 'Cover image', state: 'Done', color: '#095e58' },
+{ label: 'Image descriptions', state: '1 missing', color: '#8a5200' },
+{ label: 'Links', state: 'Done', color: '#095e58' }
+],
+history: [
+{ what: 'Current draft', when: '10:42' },
+{ what: 'Published version', when: '17 Dec' },
+{ what: 'First draft', when: '14 Dec' }
+]
+};
+}
+}
+</script>
+</body>
+</html>

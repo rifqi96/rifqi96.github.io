@@ -139,6 +139,7 @@ export default defineCachedEventHandler(
       supabase
         .from("work_experiences")
         .select("position, company, start_date, end_date, technologies")
+        .eq("is_published", true)
         .order("start_date", { ascending: true }),
     ]);
 

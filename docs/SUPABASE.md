@@ -161,7 +161,7 @@ A custom enum type `user_role` defines two roles:
 - `mime_type` (TEXT)
 - `size_bytes` (BIGINT)
 - `created_by` (UUID, defaults to `auth.uid()`)
-- `metadata` (JSONB, optional)
+- `metadata` (JSONB, optional): `library: true` keeps a file that nothing uses until it is deleted on the Media page
 - `created_at`, `updated_at` (timestamps)
 
 **Unique & Indexes**:
@@ -177,7 +177,7 @@ A custom enum type `user_role` defines two roles:
 **Triggers**:
 
 - `update_media_updated_at`: Maintains `updated_at`.
-- `handle_media_deletion`: Deletes corresponding files from `storage.objects` after the `media` row is removed.
+- `handle_media_deletion`: Notes the file in `media_deletions` after the `media` row is removed (see 3.10).
 - `handle_storage_deletion`: If a file in `storage.objects` is deleted, the matching `media` row is also removed (and vice versa).
 
 ### 3.6 `whitelist`
@@ -232,6 +232,41 @@ A custom enum type `user_role` defines two roles:
 
 - Generally accessible to whitelisted users and superadmins, or based on your custom logic.
 
+### 3.9 `content_drafts` and `content_versions`
+
+**Purpose**: Unpublished changes and the history of `blog_posts`, `projects` and `work_experiences`. The console saves what is typed to the draft; the site keeps showing the row until it is published.  
+**Key Columns**:
+
+- `entity_type` (TEXT: `blog_post`, `project`, `work_experience`) and `entity_id` (UUID)
+- `data` (JSONB): the columns of the item's row, plus `gallery` for projects. A draft also lists its `uploads`.
+- `content_drafts.revision` (INTEGER): goes up with every save, so a second tab can't overwrite a newer draft unnoticed. There is one draft per item.
+- `content_versions.created_at`: when it was published. The 20 newest versions are kept, without the AI notes.
+
+**RLS**: superadmins only; `anon` has no privileges at all.
+
+**Functions and triggers**:
+
+- `publish_content(p_type, p_id, p_data)`: writes the row and gallery, keeps a version and drops the draft, all or nothing. Superadmins only. A new column of these tables has to be added to it.
+- `content_snapshot(p_type, p_id)`: the published state as stored in the history. Superadmins only.
+- `delete_media_if_unused`: when a draft or version goes, deletes its files unless something still uses them (see 3.10).
+- Deleting an item deletes its draft and history.
+
+`work_experiences.is_published` (default off) hides an entry from visitors until it is published.
+
+### 3.10 `media_deletions` and the use of media
+
+**Purpose**: Files whose `media` row is gone and that still have to be removed from storage. Supabase refuses a `DELETE` on `storage.objects` from SQL, so a trigger can't do it: the console removes the files through the Storage API and then clears the list. If that fails, it tries again on the next page.
+
+**RLS**: superadmins can read and delete; only the trigger inserts.
+
+**Functions**:
+
+- `is_media_used(p_media_id)`: whether a row, gallery, draft, version or the text of a post or project uses a file.
+- `get_media_usage()`: every use of every file, for the Media page. Superadmins only.
+- `delete_unused_media(p_media_id)`: deletes a file if nothing uses it and returns whether it did. Superadmins only.
+
+A new column that refers to media has to be added to `media_sources()`.
+
 ---
 
 ## 4. Security & RLS
@@ -249,9 +284,9 @@ A custom enum type `user_role` defines two roles:
 - **Timestamps**: `update_modified_column`, `update_updated_at_column`, `update_{table}_modtime` keep `updated_at` accurate on updates.
 - **Auto-Whitelist**: When a profile with role `superadmin` is created, insert it into `whitelist`.
 - **Media Cleanups**:
-  - **`handle_media_deletion`**: Removes an object from `storage.objects` if the corresponding `media` record is deleted.
+  - **`handle_media_deletion`**: Notes the file of a deleted `media` record in `media_deletions`; the console removes it from storage.
   - **`handle_storage_deletion`**: Removes a `media` row if the underlying storage object is deleted.
-  - **`delete_media_on_*_delete`**: Removes any attached media when a parent record (e.g., project, work_experience) is deleted.
+  - **`delete_media_on_*_delete`**: Removes attached media when a parent record (e.g., project, work_experience) is deleted, unless something else uses it.
 
 These functions and triggers ensure consistency between the database tables and Supabase’s storage objects.
 
