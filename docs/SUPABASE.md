@@ -52,6 +52,11 @@ These roles drive the logic behind row-level security policies, granting `supera
 
 - **Auto-Whitelist Trigger**: If a new profile has a `superadmin` role, it automatically inserts the user’s email into the `whitelist`.
 
+**RLS Policies**:
+
+- Users can read their own profile; superadmins can read all of them.
+- Only superadmins can update a profile. Don't add a policy that lets users update their own row: it would include `role`.
+
 ### 3.2 `blog_posts`
 
 **Purpose**: Stores blog content and metadata.  
