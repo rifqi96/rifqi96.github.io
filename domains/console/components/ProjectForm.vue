@@ -4,6 +4,9 @@ import AiWriterPanel from "@/domains/console/components/AiWriterPanel.vue";
 import ContentEditor from "@/domains/console/components/ContentEditor.vue";
 import CoverImageCard from "@/domains/console/components/CoverImageCard.vue";
 import ProjectGalleryManager from "@/domains/console/components/ProjectGalleryManager.vue";
+import SaveBar from "@/domains/console/components/SaveBar.vue";
+import { useFormState } from "@/domains/console/composables/useFormState";
+import { useFormSubmit } from "@/domains/console/composables/useFormSubmit";
 import { useTextRewrite } from "@/domains/console/composables/useTextRewrite";
 import {
   projectService,
@@ -27,6 +30,10 @@ const props = defineProps<{
   project?: (Project & { media?: Media | null }) | null;
   saving?: boolean;
   submitLabel?: string;
+  /** Why the page's last save failed */
+  saveError?: string | null;
+  /** What the page's last save did */
+  savedMessage?: string;
 }>();
 
 const emit = defineEmits<{
@@ -35,12 +42,16 @@ const emit = defineEmits<{
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-const form = ref(toProjectForm(props.project));
+const { form, isDirty, markSubmitted, load, markSaved } = useFormState(
+  toProjectForm(props.project),
+);
+/** A new project becomes another page once saved: don't type into this one */
+const locked = computed(() => !!props.saving && !props.project);
 
 watch(
   () => props.project,
   (project) => {
-    form.value = toProjectForm(project);
+    load(toProjectForm(project));
     slugTouched.value = !!project?.slug;
   },
 );
@@ -76,24 +87,35 @@ const pageUrl = computed(() =>
     : "",
 );
 
-const formRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(
-  null,
-);
+const uploading = ref(false);
 
-async function submit() {
+const { formRef, error, submit } = useFormSubmit({
+  form,
+  isSaving: () => !!props.saving,
+  save: checkAndSave,
+});
+
+async function checkAndSave() {
+  if (uploading.value) {
+    error.value = "Wait for the cover image to finish uploading.";
+    return;
+  }
+
+  // Saved as submitted: text typed during the checks below stays unsaved
+  const values = { ...form.value };
+  markSubmitted();
   slugError.value = null;
-  const { valid } = (await formRef.value?.validate()) ?? { valid: true };
-  if (!valid) return;
 
-  let slug = form.value.slug.trim() || null;
+  let slug = values.slug.trim() || null;
   if (slug) {
     try {
       const free = await projectService.isSlugAvailable(
         slug,
         props.project?.id,
       );
-      if (!free && form.value.has_detail_page) {
+      if (!free && values.has_detail_page) {
         slugError.value = "Another project already uses this address";
+        error.value = `${slugError.value}.`;
         return;
       }
       // Without a detail page the address isn't shown: make it unique quietly
@@ -103,7 +125,7 @@ async function submit() {
     }
   }
 
-  emit("submit", toProjectInput(form.value, slug));
+  emit("submit", toProjectInput(values, slug));
 }
 
 const contentEditorRef = ref<InstanceType<typeof ContentEditor> | null>(null);
@@ -144,7 +166,7 @@ const {
   applyRewrite,
 } = useTextRewrite(form, contentEditorRef);
 
-defineExpose({ form, contentEditorRef });
+defineExpose({ markSaved });
 </script>
 
 <template>
@@ -158,7 +180,7 @@ defineExpose({ form, contentEditorRef });
           color="primary"
           size="small"
           prepend-icon="mdi-creation"
-          :disabled="saving"
+          :disabled="locked"
           @click="writerOpen = true"
         >
           Write with AI
@@ -171,7 +193,7 @@ defineExpose({ form, contentEditorRef });
               v-model="form.title"
               label="Title"
               :rules="[(value: string) => !!value.trim() || 'Required']"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12">
@@ -182,7 +204,7 @@ defineExpose({ form, contentEditorRef });
               persistent-hint
               auto-grow
               rows="3"
-              :disabled="saving"
+              :disabled="locked"
               @select="trackDescriptionSelection"
               @keyup="trackDescriptionSelection"
               @mouseup="trackDescriptionSelection"
@@ -209,7 +231,7 @@ defineExpose({ form, contentEditorRef });
               multiple
               chips
               closable-chips
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12" md="6">
@@ -217,7 +239,7 @@ defineExpose({ form, contentEditorRef });
               v-model="form.link"
               label="Project link"
               type="url"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12" md="6">
@@ -225,7 +247,7 @@ defineExpose({ form, contentEditorRef });
               v-model="form.repo_url"
               label="Repository URL"
               type="url"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12" md="6">
@@ -233,7 +255,7 @@ defineExpose({ form, contentEditorRef });
               v-model="form.start_date"
               label="Start date"
               type="date"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12" md="6">
@@ -243,7 +265,7 @@ defineExpose({ form, contentEditorRef });
               type="date"
               hint="Empty for ongoing"
               persistent-hint
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
         </v-row>
@@ -253,6 +275,7 @@ defineExpose({ form, contentEditorRef });
     <CoverImageCard
       v-model:media-id="form.media_id"
       v-model:image-url="form.image_url"
+      v-model:uploading="uploading"
       :media="project?.media"
       folder="projects"
       :disabled="saving"
@@ -288,7 +311,7 @@ defineExpose({ form, contentEditorRef });
       </v-card-text>
     </v-card>
 
-    <v-card class="mb-4">
+    <v-card class="mb-4 editor-card">
       <v-card-title class="text-subtitle-1 pt-4 px-4 d-flex align-center">
         Detail page
         <v-spacer />
@@ -320,7 +343,7 @@ defineExpose({ form, contentEditorRef });
               :error-messages="slugError ?? undefined"
               :hint="pageUrl"
               persistent-hint
-              :disabled="saving"
+              :disabled="locked"
               @update:model-value="onSlugInput"
             />
           </v-col>
@@ -329,7 +352,7 @@ defineExpose({ form, contentEditorRef });
               v-model="form.role"
               label="My role"
               placeholder="Lead frontend engineer"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12" md="6">
@@ -338,7 +361,7 @@ defineExpose({ form, contentEditorRef });
               label="Outcome"
               placeholder="One line on the result"
               counter="160"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12">
@@ -350,7 +373,7 @@ defineExpose({ form, contentEditorRef });
                 variant="tonal"
                 color="primary"
                 prepend-icon="mdi-creation"
-                :disabled="!contentHasSelection || saving"
+                :disabled="!contentHasSelection || locked"
                 title="Select text in the write-up first"
                 @mousedown.prevent
                 @click="rewriteContent"
@@ -361,7 +384,7 @@ defineExpose({ form, contentEditorRef });
             <ContentEditor
               ref="contentEditorRef"
               v-model="form.content"
-              :disabled="saving"
+              :disabled="locked"
               @selection-change="
                 (value: boolean) => (contentHasSelection = value)
               "
@@ -396,10 +419,21 @@ defineExpose({ form, contentEditorRef });
       @replace="applyRewrite"
     />
 
-    <div class="d-flex justify-end">
-      <v-btn color="primary" type="submit" size="large" :loading="saving">
-        {{ submitLabel ?? "Save project" }}
-      </v-btn>
-    </div>
+    <SaveBar
+      :dirty="isDirty"
+      :saving="saving"
+      :label="submitLabel ?? 'Save project'"
+      :is-new="!project"
+      :error="error ?? (isDirty ? saveError : null)"
+      :saved-message="savedMessage"
+      @save="submit"
+    />
   </v-form>
 </template>
+
+<style scoped>
+/* A card hides its overflow, which stops the editor's sticky toolbar */
+.editor-card {
+  overflow: visible;
+}
+</style>

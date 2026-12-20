@@ -72,11 +72,11 @@ export const projectService = {
       .from("projects")
       .update(project)
       .eq("id", id)
-      .select(COLUMNS)
+      .select(COLUMNS_WITH_MEDIA)
       .single();
 
     if (error) throw error;
-    return data as unknown as Project;
+    return data as unknown as Project & { media: Media | null };
   },
 
   // Delete a project
@@ -86,7 +86,7 @@ export const projectService = {
     if (error) throw error;
   },
 
-  // Import projects from CSV
+  /** Import projects from CSV: one insert, so either all rows or none */
   async importFromCSV(projects: ProjectInput[]) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase

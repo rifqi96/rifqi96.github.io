@@ -1,11 +1,15 @@
 <script setup lang="ts">
+import { useDisplay } from "vuetify";
+import { isNavigationFailure, NavigationFailureType } from "vue-router";
 import { useAuth } from "@/domains/auth/composables/useAuth";
 
 const config = useRuntimeConfig();
 const mainSiteUrl = buildDomainUrl(config.public.mainDomain, "/");
 
-// Custom layout for the admin console
-const drawer = ref(true);
+// Open next to the page on a desktop, over it (from the menu button) on a phone.
+// Without a value, the drawer picks the right state for the screen itself.
+const { smAndDown: mobile } = useDisplay();
+const drawer = ref<boolean | null>(null);
 const rail = ref(false);
 const { user, isAuthenticated, isSuperAdmin, initAuth, signOut } = useAuth();
 
@@ -24,7 +28,11 @@ const navItems = [
 ];
 
 // Handle logout
+const router = useRouter();
 const handleLogout = async () => {
+  // Through the dashboard, so a page with unsaved changes asks first
+  const failure = await router.push("/");
+  if (isNavigationFailure(failure, NavigationFailureType.aborted)) return;
   await signOut({ redirectTo: mainSiteUrl });
 };
 
@@ -34,6 +42,8 @@ onMounted(() => initAuth());
 
 // Get the current route to highlight active nav item
 const route = useRoute();
+const isActive = (path: string) =>
+  route.path === path || (path !== "/" && route.path.startsWith(`${path}/`));
 </script>
 
 <template>
@@ -41,8 +51,8 @@ const route = useRoute();
     <!-- Navigation drawer -->
     <v-navigation-drawer
       v-model="drawer"
-      :rail="rail"
-      permanent
+      :rail="rail && !mobile"
+      mobile-breakpoint="md"
       @click="rail = false"
     >
       <v-list-item
@@ -53,8 +63,10 @@ const route = useRoute();
       >
         <template v-slot:append>
           <v-btn
+            v-if="!mobile"
             variant="text"
             icon="mdi-chevron-left"
+            aria-label="Collapse the menu"
             @click.stop="rail = !rail"
           ></v-btn>
         </template>
@@ -69,7 +81,7 @@ const route = useRoute();
           :prepend-icon="item.icon"
           :title="item.title"
           :to="item.to"
-          :active="route.path.startsWith(item.to)"
+          :active="isActive(item.to)"
           rounded="lg"
           class="mb-1"
         ></v-list-item>
@@ -91,8 +103,12 @@ const route = useRoute();
 
     <!-- App bar -->
     <v-app-bar color="primary" density="comfortable">
+      <v-app-bar-nav-icon
+        v-if="mobile"
+        aria-label="Open the menu"
+        @click="drawer = !drawer"
+      />
       <v-app-bar-title>Admin Console</v-app-bar-title>
-      <v-spacer></v-spacer>
       <v-btn icon :href="mainSiteUrl" target="_blank" title="View Site">
         <v-icon>mdi-web</v-icon>
       </v-btn>

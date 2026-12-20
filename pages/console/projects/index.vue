@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { projectService } from "@/domains/console/services/project.service";
+import {
+  projectService,
+  type ProjectInput,
+} from "@/domains/console/services/project.service";
 import type { Project } from "@/types/Project";
 import { mediaService } from "@/domains/console/services/media.service";
 import type { Media } from "@/types/Media";
@@ -10,11 +13,19 @@ import {
   ImportStatus,
 } from "@/domains/console/composables/useCsvImport";
 import Draggable from "vuedraggable-es";
+import { getProjectStatus } from "@/utils/project.util";
 
 useHead({
   title: "Projects Management",
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
+
+const STATUSES = {
+  draft: { label: "Draft", color: "warning" },
+  coming_soon: { label: "Coming soon", color: "info" },
+  live: { label: "Live", color: "success" },
+};
+const getStatus = (project: Project) => STATUSES[getProjectStatus(project)];
 
 const projects = ref<Project[]>([]);
 const loading = ref(false);
@@ -41,12 +52,17 @@ const {
   transform: (data) => ({
     title: data.title || "",
     description: data.description || "",
-    technologies: data.technologies?.split(",").filter(Boolean) || [],
-    link: data.link,
+    technologies:
+      data.technologies
+        ?.split(",")
+        .map((technology: string) => technology.trim())
+        .filter(Boolean) || [],
+    link: data.link?.trim() || null,
     is_available: data.is_available === "true",
     is_featured: false,
     is_coming_soon: false,
-    is_published: true,
+    // Drafts: to check before they're on the site
+    is_published: false,
   }),
   validate: (data) => {
     if (!data.title) throw new Error("Title is required");
@@ -85,27 +101,21 @@ async function handleDelete() {
 }
 
 // Import CSV
+const importing = ref(false);
+
 async function handleImport() {
+  importing.value = true;
+  importError.value = null;
   try {
-    await Promise.all(
-      previewData.value.map((item) =>
-        projectService.createProject({
-          title: item.title || "",
-          description: item.description || "",
-          technologies: item.technologies || [],
-          link: item.link,
-          is_available: item.is_available || false,
-          is_featured: false,
-          is_coming_soon: false,
-          is_published: true,
-        }),
-      ),
-    );
-    await loadProjects();
+    await projectService.importFromCSV(previewData.value as ProjectInput[]);
     importDialog.value = false;
     resetImport();
-  } catch (err: any) {
-    error.value = err.message || "Failed to import projects";
+    await loadProjects();
+  } catch (err) {
+    console.error("Error importing projects:", err);
+    importError.value = "Failed to import the projects. None were added.";
+  } finally {
+    importing.value = false;
   }
 }
 
@@ -165,12 +175,13 @@ onMounted(() => {
 <template>
   <div class="projects-management">
     <v-container>
-      <div class="d-flex justify-space-between align-center mb-6">
+      <div
+        class="d-flex justify-space-between align-center flex-wrap ga-4 mb-6"
+      >
         <h1 class="text-h4">Projects Management</h1>
-        <div class="actions">
+        <div class="d-flex flex-wrap ga-4">
           <v-btn
             color="secondary"
-            class="mr-4"
             prepend-icon="mdi-file-upload"
             @click="importDialog = true"
           >
@@ -232,7 +243,12 @@ onMounted(() => {
             width: '25%',
             sortable: false,
           },
-          { title: 'Status', key: 'status', width: '10%' },
+          {
+            title: 'Status',
+            key: 'status',
+            width: '10%',
+            sortable: false,
+          },
           { title: 'Actions', key: 'actions', sortable: false, width: '10%' },
         ]"
         hover
@@ -252,11 +268,8 @@ onMounted(() => {
         </template>
 
         <template v-slot:[`item.status`]="{ item }">
-          <v-chip
-            :color="item.is_available ? 'success' : 'warning'"
-            size="small"
-          >
-            {{ item.is_available ? "Available" : "Coming Soon" }}
+          <v-chip :color="getStatus(item).color" size="small">
+            {{ getStatus(item).label }}
           </v-chip>
         </template>
 
@@ -270,12 +283,14 @@ onMounted(() => {
               name: 'console-projects-edit',
               params: { id: item.id },
             }"
+            :aria-label="`Edit ${item.title}`"
           ></v-btn>
           <v-btn
             icon="mdi-delete"
             size="small"
             variant="text"
             color="error"
+            :aria-label="`Delete ${item.title}`"
             @click="
               selectedProject = item;
               deleteDialog = true;
@@ -336,11 +351,11 @@ onMounted(() => {
                   </div>
                 </div>
                 <v-chip
-                  :color="project.is_available ? 'success' : 'warning'"
+                  :color="getStatus(project).color"
                   size="small"
                   class="ml-2"
                 >
-                  {{ project.is_available ? "Available" : "Coming Soon" }}
+                  {{ getStatus(project).label }}
                 </v-chip>
               </div>
             </v-card>
@@ -413,6 +428,9 @@ onMounted(() => {
             <p class="text-h6 mb-4">
               Preview of {{ previewData.length }} items to be imported:
             </p>
+            <p class="text-body-2 mb-4">
+              They're imported as drafts. Publish each one when it's ready.
+            </p>
             <div class="csv-preview-table">
               <v-table density="compact" hover>
                 <thead>
@@ -421,7 +439,7 @@ onMounted(() => {
                     <th class="text-primary">Title</th>
                     <th class="text-primary">Description</th>
                     <th class="text-primary">Technologies</th>
-                    <th class="text-primary">Status</th>
+                    <th class="text-primary">Project link</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -448,12 +466,7 @@ onMounted(() => {
                       >
                     </td>
                     <td>
-                      <v-chip
-                        :color="item.is_available ? 'success' : 'warning'"
-                        size="x-small"
-                      >
-                        {{ item.is_available ? "Available" : "Coming Soon" }}
-                      </v-chip>
+                      {{ item.is_available ? "Live" : "Not live" }}
                     </td>
                   </tr>
                 </tbody>
@@ -480,7 +493,7 @@ onMounted(() => {
           <v-btn
             v-if="importStatus === ImportStatus.PREVIEW"
             color="primary"
-            :loading="importStatus === ImportStatus.IMPORTING"
+            :loading="importing"
             @click="handleImport"
             >Import {{ previewData.length }} Items</v-btn
           >

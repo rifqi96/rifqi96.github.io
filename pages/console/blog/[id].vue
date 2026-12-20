@@ -5,6 +5,7 @@ import {
   blogPostService,
   type BlogPostInput,
 } from "@/domains/console/services/blogPost.service";
+import { mediaService } from "@/domains/console/services/media.service";
 import type { BlogPost } from "@/types/BlogPost";
 import { getBlogPostStatus } from "@/utils/blogPost.util";
 
@@ -23,7 +24,6 @@ const saving = ref(false);
 const loadError = ref<string | null>(null);
 const saveError = ref<string | null>(null);
 const savedMessage = ref("");
-const savedOpen = ref(false);
 
 /** Address of the post on the public site, once it's live */
 const liveUrl = computed(() =>
@@ -45,21 +45,20 @@ async function loadPost() {
   }
 }
 
-// Unlike a project, a post is saved many times while writing: stay here
+// A post is saved many times while writing: stay here
 async function handleSubmit(value: BlogPostInput) {
   if (!post.value) return;
   saving.value = true;
   saveError.value = null;
-  // Close an earlier "saved" message, so this save shows its own
-  savedOpen.value = false;
   try {
+    const previousCover = post.value.media_id;
     post.value = await blogPostService.updatePost(post.value.id, value);
     savedMessage.value = {
       draft: "Draft saved",
       scheduled: "Saved. The post is scheduled.",
       live: "Saved. The post is live.",
     }[getBlogPostStatus(post.value)];
-    savedOpen.value = true;
+    await mediaService.deleteReplaced(previousCover, value.media_id);
   } catch (err) {
     console.error("Error saving blog post:", err);
     saveError.value = "Failed to save the post";
@@ -109,24 +108,11 @@ onMounted(loadPost);
         :post="post"
         :known-tags="knownTags"
         :saving="saving"
+        :save-error="saveError"
+        :saved-message="savedMessage"
         @submit="handleSubmit"
       />
-
-      <v-alert
-        v-if="saveError"
-        type="error"
-        variant="tonal"
-        class="mt-4"
-        closable
-        @click:close="saveError = null"
-      >
-        {{ saveError }}
-      </v-alert>
     </v-container>
-
-    <v-snackbar v-model="savedOpen" color="success" timeout="4000">
-      {{ savedMessage }}
-    </v-snackbar>
   </div>
 </template>
 

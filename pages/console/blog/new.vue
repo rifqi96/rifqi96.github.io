@@ -14,21 +14,23 @@ useHead({
 const router = useRouter();
 const knownTags = useKnownTags();
 const saving = ref(false);
-const error = ref<string | null>(null);
+const formRef = ref<InstanceType<typeof BlogPostForm> | null>(null);
+const saveError = ref<string | null>(null);
 
 async function handleSubmit(value: BlogPostInput) {
   saving.value = true;
-  error.value = null;
+  saveError.value = null;
   try {
     const post = await blogPostService.createPost(value);
     // Carry on writing: saving again must update this post
+    await formRef.value?.markSaved();
     await router.replace({
       name: "console-blog-edit",
       params: { id: post.id },
     });
   } catch (err) {
     console.error("Error creating blog post:", err);
-    error.value = "Failed to create the post";
+    saveError.value = "Failed to create the post";
   } finally {
     saving.value = false;
   }
@@ -50,21 +52,12 @@ async function handleSubmit(value: BlogPostInput) {
       </div>
 
       <BlogPostForm
+        ref="formRef"
         :known-tags="knownTags"
         :saving="saving"
+        :save-error="saveError"
         @submit="handleSubmit"
       />
-
-      <v-alert
-        v-if="error"
-        type="error"
-        variant="tonal"
-        class="mt-4"
-        closable
-        @click:close="error = null"
-      >
-        {{ error }}
-      </v-alert>
     </v-container>
   </div>
 </template>

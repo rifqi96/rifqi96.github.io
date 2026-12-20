@@ -12,25 +12,24 @@ useHead({
 
 const router = useRouter();
 const saving = ref(false);
-const error = ref<string | null>(null);
+const formRef = ref<InstanceType<typeof ProjectForm> | null>(null);
+const saveError = ref<string | null>(null);
 
 async function handleSubmit(value: ProjectInput) {
   saving.value = true;
-  error.value = null;
+  saveError.value = null;
   try {
     const project = await projectService.createProject(value);
-    // With a detail page, carry on in the editor to add the gallery
-    if (project.has_detail_page) {
-      router.replace({
-        name: "console-projects-edit",
-        params: { id: project.id },
-      });
-    } else {
-      router.push({ name: "console-projects" });
-    }
+    // Carry on editing (the gallery needs a saved project): saving again must
+    // update this project
+    await formRef.value?.markSaved();
+    await router.replace({
+      name: "console-projects-edit",
+      params: { id: project.id },
+    });
   } catch (err) {
     console.error("Error creating project:", err);
-    error.value = "Failed to create project";
+    saveError.value = "Failed to create the project";
   } finally {
     saving.value = false;
   }
@@ -51,19 +50,10 @@ async function handleSubmit(value: ProjectInput) {
         <h1 class="text-h4">Add Project</h1>
       </div>
 
-      <v-alert
-        v-if="error"
-        type="error"
-        variant="tonal"
-        class="mb-4"
-        closable
-        @click:close="error = null"
-      >
-        {{ error }}
-      </v-alert>
-
       <ProjectForm
+        ref="formRef"
         :saving="saving"
+        :save-error="saveError"
         submit-label="Create project"
         @submit="handleSubmit"
       />

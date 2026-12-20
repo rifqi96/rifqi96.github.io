@@ -3,6 +3,7 @@ import AiSettingsCard from "@/domains/console/components/AiSettingsCard.vue";
 import { useOptions } from "@/domains/console/composables/useOptions";
 import type { AppOption } from "@/types/Option";
 import { OptionAccessLevel } from "@/types/Option";
+import { isSecretOption } from "@/utils/option.util";
 
 // Settings page
 
@@ -62,6 +63,14 @@ const filteredOptions = computed(() => {
   });
 });
 
+// Secrets stay hidden until asked for, one at a time
+const revealedId = ref<string | null>(null);
+const toggleReveal = (option: AppOption) => {
+  revealedId.value = revealedId.value === option.id ? null : option.id;
+};
+const isHidden = (option: AppOption) =>
+  isSecretOption(option.key) && revealedId.value !== option.id;
+
 // Open the update dialog
 const openUpdateDialog = (option: AppOption) => {
   selectedOption.value = option;
@@ -97,11 +106,10 @@ const formatDate = (dateString: string) => {
 
 <template>
   <div>
-    <div class="d-flex justify-space-between align-center mb-6">
+    <div class="d-flex justify-space-between align-center flex-wrap ga-4 mb-6">
       <h1 class="text-h4">Site Settings</h1>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap ga-4">
         <v-btn
-          class="mr-4"
           color="success"
           prepend-icon="mdi-plus"
           @click="showCreateDialog = true"
@@ -151,7 +159,24 @@ const formatDate = (dateString: string) => {
         >
           <!-- Value column with truncation -->
           <template v-slot:[`item.value`]="{ item }">
-            <span class="option-value text-truncate">{{ item.value }}</span>
+            <div class="d-flex align-center">
+              <span v-if="isHidden(item)">
+                <span aria-hidden="true">••••••••</span>
+                <span class="d-sr-only">Hidden</span>
+              </span>
+              <span v-else class="option-value text-truncate">
+                {{ item.value }}
+              </span>
+              <v-btn
+                v-if="isSecretOption(item.key)"
+                :icon="isHidden(item) ? 'mdi-eye' : 'mdi-eye-off'"
+                variant="text"
+                size="small"
+                class="ms-1"
+                :aria-label="`${isHidden(item) ? 'Show' : 'Hide'} ${item.key}`"
+                @click="toggleReveal(item)"
+              />
+            </div>
           </template>
 
           <!-- Updated at column -->
@@ -205,7 +230,29 @@ const formatDate = (dateString: string) => {
             variant="outlined"
             rows="5"
             auto-grow
-          ></v-textarea>
+            :class="{
+              'is-masked': selectedOption && isHidden(selectedOption),
+            }"
+            :hint="
+              selectedOption && isHidden(selectedOption)
+                ? 'Hidden. Select all to replace it.'
+                : ''
+            "
+            persistent-hint
+          >
+            <template
+              v-if="selectedOption && isSecretOption(selectedOption.key)"
+              #append-inner
+            >
+              <v-btn
+                :icon="isHidden(selectedOption) ? 'mdi-eye' : 'mdi-eye-off'"
+                variant="text"
+                size="small"
+                :aria-label="isHidden(selectedOption) ? 'Show' : 'Hide'"
+                @click="toggleReveal(selectedOption)"
+              />
+            </template>
+          </v-textarea>
         </v-card-text>
         <v-card-actions>
           <v-spacer></v-spacer>
@@ -283,6 +330,11 @@ const formatDate = (dateString: string) => {
 </template>
 
 <style scoped>
+/* A textarea (a key can have several lines) can't be a password field */
+.is-masked :deep(textarea) {
+  -webkit-text-security: disc;
+}
+
 .option-value {
   display: inline-block;
   max-width: 100%;

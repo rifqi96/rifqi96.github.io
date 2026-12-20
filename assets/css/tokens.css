@@ -214,6 +214,18 @@
 }
 
 /* Long-form text written in the console editor (project pages and blog posts) */
+/* The console's editor and AI previews show a text as the site's light theme
+   does, though the console has its own theme */
+.v-theme--light .rr-prose {
+  --rr-raised: #eef0f2;
+  --rr-text: #111418;
+  --rr-muted: #50565c;
+  --rr-accent: #0b7a72;
+  --rr-rule: rgba(17, 20, 24, 0.1);
+  --rr-font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo,
+    Consolas, monospace;
+}
+
 .rr-prose {
   font-size: 1.0625rem;
   line-height: 1.75;

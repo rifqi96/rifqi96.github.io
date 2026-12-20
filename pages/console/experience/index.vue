@@ -46,7 +46,11 @@ const {
     // end_date must be null if not provided or empty
     end_date: data.end_date || null,
     current: data.current === "true",
-    technologies: data.technologies?.split(",").filter(Boolean) || [],
+    technologies:
+      data.technologies
+        ?.split(",")
+        .map((technology: string) => technology.trim())
+        .filter(Boolean) || [],
     company_url: data.company_url || "",
   }),
   validate: (data) => {
@@ -56,24 +60,24 @@ const {
   },
 });
 
-// Methods
-const openCompanyUrl = (url: string | null | undefined) => {
-  if (!url) return;
-  if (import.meta.client) {
-    window.open(url, "_blank");
-  }
-};
+// Import CSV
+const importing = ref(false);
 
 const handleImport = async () => {
+  importing.value = true;
+  importError.value = null;
   try {
-    await Promise.all(
-      previewData.value.map((item) => experienceService.createExperience(item)),
+    await experienceService.importFromCSV(
+      previewData.value as Partial<WorkExperience>[],
     );
-    await loadExperiences();
     importDialog.value = false;
     resetImport();
-  } catch (err: any) {
-    error.value = err.message || "Failed to import experiences";
+    await loadExperiences();
+  } catch (err) {
+    console.error("Error importing work experience:", err);
+    importError.value = "Failed to import the entries. None were added.";
+  } finally {
+    importing.value = false;
   }
 };
 
@@ -124,11 +128,10 @@ onMounted(async () => {
 
 <template>
   <div>
-    <div class="d-flex align-center justify-space-between mb-6">
+    <div class="d-flex align-center justify-space-between flex-wrap ga-4 mb-6">
       <h1 class="text-h4">Work Experience</h1>
-      <div class="d-flex gap-2">
+      <div class="d-flex flex-wrap ga-4">
         <v-btn
-          class="mr-4"
           color="secondary"
           prepend-icon="mdi-file-upload"
           @click="importDialog = true"
@@ -174,13 +177,16 @@ onMounted(async () => {
         <template v-slot:[`item.company`]="{ item }">
           <div class="d-flex align-center">
             <span class="font-weight-medium">{{ item.company }}</span>
-            <v-icon
+            <v-btn
               v-if="item.company_url"
-              icon="mdi-link-variant"
-              size="small"
-              color="primary"
-              class="ms-1 cursor-pointer"
-              @click="() => openCompanyUrl(item.company_url)"
+              icon="mdi-open-in-new"
+              size="x-small"
+              variant="text"
+              class="ms-1"
+              :href="item.company_url"
+              target="_blank"
+              rel="noopener"
+              :aria-label="`Open the website of ${item.company}`"
             />
           </div>
           <div class="text-caption text-medium-emphasis">
@@ -201,6 +207,19 @@ onMounted(async () => {
           </div>
         </template>
 
+        <template v-slot:[`item.technologies`]="{ item }">
+          <v-chip
+            v-for="technology in item.technologies"
+            :key="technology"
+            size="small"
+            class="mr-1 mb-1"
+            color="primary"
+            variant="outlined"
+          >
+            {{ technology }}
+          </v-chip>
+        </template>
+
         <template v-slot:[`item.actions`]="{ item }">
           <v-btn
             icon="mdi-pencil"
@@ -208,6 +227,7 @@ onMounted(async () => {
             color="primary"
             variant="text"
             :to="{ name: 'console-experience-edit', params: { id: item.id } }"
+            :aria-label="`Edit ${item.company}`"
             class="mr-2"
           />
           <v-btn
@@ -215,6 +235,7 @@ onMounted(async () => {
             size="small"
             color="error"
             variant="text"
+            :aria-label="`Delete ${item.company}`"
             @click="
               selectedExperience = item;
               deleteDialog = true;
@@ -297,6 +318,9 @@ onMounted(async () => {
           <div v-else-if="importStatus === ImportStatus.PREVIEW">
             <p class="text-h6 mb-4">
               Preview of {{ previewData.length }} items to be imported:
+            </p>
+            <p class="text-body-2 mb-4">
+              They're on the site as soon as you import them.
             </p>
             <div class="csv-preview-table">
               <v-table density="compact" hover>
@@ -381,7 +405,7 @@ onMounted(async () => {
           <v-btn
             v-if="importStatus === ImportStatus.PREVIEW"
             color="primary"
-            :loading="importStatus === ImportStatus.IMPORTING"
+            :loading="importing"
             @click="handleImport"
             >Import {{ previewData.length }} Items</v-btn
           >
@@ -421,9 +445,5 @@ onMounted(async () => {
 .experience-table :deep(td) {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
-}
-
-.cursor-pointer {
-  cursor: pointer;
 }
 </style>

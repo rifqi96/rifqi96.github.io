@@ -1,5 +1,13 @@
-import type { WorkExperience } from "../../../types/WorkExperience";
-import { useSupabaseClient } from "../../../composables/useSupabaseClient";
+import { useSupabaseClient } from "@/composables/useSupabaseClient";
+import type { WorkExperience } from "@/types/WorkExperience";
+
+/** Fields the console can write */
+export type WorkExperienceInput = Omit<
+  WorkExperience,
+  "id" | "created_at" | "updated_at" | "media"
+>;
+
+const COLUMNS_WITH_LOGO = "*, media!company_logo_media_id(*)";
 
 // Work experience services
 export const experienceService = {
@@ -20,7 +28,7 @@ export const experienceService = {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("work_experiences")
-      .select("*")
+      .select(COLUMNS_WITH_LOGO)
       .eq("id", id)
       .single();
 
@@ -29,7 +37,7 @@ export const experienceService = {
   },
 
   // Create a new work experience
-  async createExperience(experience: Partial<WorkExperience>) {
+  async createExperience(experience: WorkExperienceInput) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("work_experiences")
@@ -41,14 +49,23 @@ export const experienceService = {
     return data as WorkExperience;
   },
 
+  /** Import from CSV: one insert, so either all rows or none */
+  async importFromCSV(experiences: Partial<WorkExperience>[]) {
+    const supabase = useSupabaseClient();
+    const { error } = await supabase
+      .from("work_experiences")
+      .insert(experiences);
+    if (error) throw error;
+  },
+
   // Update a work experience
-  async updateExperience(id: string, experience: Partial<WorkExperience>) {
+  async updateExperience(id: string, experience: WorkExperienceInput) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("work_experiences")
       .update(experience)
       .eq("id", id)
-      .select()
+      .select(COLUMNS_WITH_LOGO)
       .single();
 
     if (error) throw error;

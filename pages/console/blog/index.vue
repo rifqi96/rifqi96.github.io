@@ -97,7 +97,9 @@ onMounted(loadPosts);
 <template>
   <div class="blog-management">
     <v-container>
-      <div class="d-flex justify-space-between align-center mb-6">
+      <div
+        class="d-flex justify-space-between align-center flex-wrap ga-4 mb-6"
+      >
         <h1 class="text-h4">Blog Management</h1>
         <v-btn
           color="primary"

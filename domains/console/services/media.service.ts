@@ -73,4 +73,25 @@ export const mediaService = {
     // The storage object will be deleted by the database trigger
     // No need to manually delete from storage as the trigger handles it
   },
+
+  /**
+   * Delete a file nothing refers to any more. A failure only leaves the file
+   * in storage, so it's logged instead of failing the save it follows.
+   */
+  async deleteUnused(mediaId: string): Promise<void> {
+    try {
+      await mediaService.delete(mediaId);
+    } catch (err) {
+      console.error("Error deleting unused media:", err);
+    }
+  },
+
+  /** After a save: delete the image the record had before, if it changed */
+  async deleteReplaced(
+    previousId?: string | null,
+    savedId?: string | null,
+  ): Promise<void> {
+    if (!previousId || previousId === savedId) return;
+    await mediaService.deleteUnused(previousId);
+  },
 };

@@ -3,6 +3,9 @@ import AiRewriteDialog from "@/domains/console/components/AiRewriteDialog.vue";
 import AiWriterPanel from "@/domains/console/components/AiWriterPanel.vue";
 import ContentEditor from "@/domains/console/components/ContentEditor.vue";
 import CoverImageCard from "@/domains/console/components/CoverImageCard.vue";
+import SaveBar from "@/domains/console/components/SaveBar.vue";
+import { useFormState } from "@/domains/console/composables/useFormState";
+import { useFormSubmit } from "@/domains/console/composables/useFormSubmit";
 import { useTextRewrite } from "@/domains/console/composables/useTextRewrite";
 import {
   blogPostService,
@@ -27,6 +30,10 @@ const props = defineProps<{
   /** Tags of the other posts, offered as suggestions */
   knownTags?: string[];
   saving?: boolean;
+  /** Why the page's last save failed */
+  saveError?: string | null;
+  /** What the page's last save did */
+  savedMessage?: string;
 }>();
 
 const emit = defineEmits<{
@@ -35,7 +42,11 @@ const emit = defineEmits<{
 
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
-const form = ref(toBlogPostForm(props.post));
+const { form, isDirty, markSubmitted, load, markSaved } = useFormState(
+  toBlogPostForm(props.post),
+);
+/** A new post becomes another page once saved: don't type into this one */
+const locked = computed(() => !!props.saving && !props.post);
 
 // Slug follows the title until it's edited by hand
 const slugTouched = ref(!!props.post?.slug);
@@ -45,7 +56,7 @@ watch(
   () => props.post,
   (post) => {
     slugTouched.value = !!post?.slug;
-    form.value = toBlogPostForm(post);
+    load(toBlogPostForm(post));
   },
 );
 watch(
@@ -91,18 +102,17 @@ const submitLabel = computed(() => {
   return isLive.value ? "Save changes" : "Publish";
 });
 
-const error = ref<string | null>(null);
+const uploading = ref(false);
 
-const formRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(
-  null,
-);
+const { formRef, error, submit } = useFormSubmit({
+  form,
+  isSaving: () => !!props.saving,
+  save: checkAndSave,
+});
 
-async function submit() {
-  error.value = null;
-  slugError.value = null;
-  const { valid } = (await formRef.value?.validate()) ?? { valid: true };
-  if (!valid) {
-    error.value = "Some fields need your attention.";
+async function checkAndSave() {
+  if (uploading.value) {
+    error.value = "Wait for the cover image to finish uploading.";
     return;
   }
   if (form.value.is_published && !form.value.content) {
@@ -111,9 +121,12 @@ async function submit() {
   }
 
   const input = toBlogPostInput(form.value);
+  markSubmitted();
+  slugError.value = null;
   try {
     if (!(await blogPostService.isSlugAvailable(input.slug, props.post?.id))) {
       slugError.value = "Another post already uses this address";
+      error.value = `${slugError.value}.`;
       return;
     }
   } catch (err) {
@@ -156,6 +169,8 @@ const {
   rewriteContent,
   applyRewrite,
 } = useTextRewrite(form, contentEditorRef);
+
+defineExpose({ markSaved });
 </script>
 
 <template>
@@ -169,7 +184,7 @@ const {
           color="primary"
           size="small"
           prepend-icon="mdi-creation"
-          :disabled="saving"
+          :disabled="locked"
           @click="writerOpen = true"
         >
           Write with AI
@@ -182,7 +197,7 @@ const {
               v-model="form.title"
               label="Title"
               :rules="[required]"
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col cols="12">
@@ -194,7 +209,7 @@ const {
               auto-grow
               rows="2"
               :rules="descriptionRules"
-              :disabled="saving"
+              :disabled="locked"
               @select="trackDescriptionSelection"
               @keyup="trackDescriptionSelection"
               @mouseup="trackDescriptionSelection"
@@ -224,7 +239,7 @@ const {
               closable-chips
               hint="Press Enter after each tag"
               persistent-hint
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
         </v-row>
@@ -234,12 +249,13 @@ const {
     <CoverImageCard
       v-model:media-id="form.media_id"
       v-model:image-url="form.image_url"
+      v-model:uploading="uploading"
       :media="post?.media"
       folder="blog"
       :disabled="saving"
     />
 
-    <v-card class="mb-4">
+    <v-card class="mb-4 editor-card">
       <v-card-title class="text-subtitle-1 pt-4 px-4 d-flex align-center">
         Content
         <v-spacer />
@@ -248,7 +264,7 @@ const {
           variant="tonal"
           color="primary"
           prepend-icon="mdi-creation"
-          :disabled="!contentHasSelection || saving"
+          :disabled="!contentHasSelection || locked"
           title="Select text in the post first"
           @mousedown.prevent
           @click="rewriteContent"
@@ -262,7 +278,7 @@ const {
           v-model="form.content"
           variant="post"
           placeholder="Write the post…"
-          :disabled="saving"
+          :disabled="locked"
           @selection-change="(value: boolean) => (contentHasSelection = value)"
         />
       </v-card-text>
@@ -281,7 +297,7 @@ const {
               :error-messages="slugError ?? undefined"
               :hint="slugHint"
               persistent-hint
-              :disabled="saving"
+              :disabled="locked"
               @update:model-value="onSlugInput"
             />
           </v-col>
@@ -296,7 +312,7 @@ const {
                   : 'Off: only you can see it, here in the console'
               "
               persistent-hint
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
           <v-col v-if="form.is_published" cols="12" md="6">
@@ -307,7 +323,7 @@ const {
               hint="Empty: now. With a future date the post appears at that time."
               persistent-hint
               clearable
-              :disabled="saving"
+              :disabled="locked"
             />
           </v-col>
         </v-row>
@@ -329,22 +345,21 @@ const {
       @replace="applyRewrite"
     />
 
-    <!-- Next to the button, so it's in view when saving fails -->
-    <v-alert
-      v-if="error"
-      type="error"
-      variant="tonal"
-      class="mb-4"
-      closable
-      @click:close="error = null"
-    >
-      {{ error }}
-    </v-alert>
-
-    <div class="d-flex justify-end">
-      <v-btn color="primary" type="submit" size="large" :loading="saving">
-        {{ submitLabel }}
-      </v-btn>
-    </div>
+    <SaveBar
+      :dirty="isDirty"
+      :saving="saving"
+      :label="submitLabel"
+      :is-new="!post"
+      :error="error ?? (isDirty ? saveError : null)"
+      :saved-message="savedMessage"
+      @save="submit"
+    />
   </v-form>
 </template>
+
+<style scoped>
+/* A card hides its overflow, which stops the editor's sticky toolbar */
+.editor-card {
+  overflow: visible;
+}
+</style>

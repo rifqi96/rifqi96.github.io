@@ -396,7 +396,8 @@ defineExpose({ getSelection, replaceRange });
 
 .content-toolbar {
   position: sticky;
-  top: 64px;
+  /* Below the app bar */
+  top: var(--v-layout-top, 0px);
   z-index: 1;
   display: flex;
   flex-wrap: wrap;
