@@ -232,6 +232,27 @@ A custom enum type `user_role` defines two roles:
 
 - Generally accessible to whitelisted users and superadmins, or based on your custom logic.
 
+### 3.9 `content_drafts` and `content_versions`
+
+**Purpose**: Unpublished changes and the history of `blog_posts`, `projects` and `work_experiences`. The console saves what is typed to the draft; the site keeps showing the row until it is published.  
+**Key Columns**:
+
+- `entity_type` (TEXT: `blog_post`, `project`, `work_experience`) and `entity_id` (UUID)
+- `data` (JSONB): the columns of the item's row, plus `gallery` for projects. A draft also lists its `uploads`.
+- `content_drafts.revision` (INTEGER): goes up with every save, so a second tab can't overwrite a newer draft unnoticed. There is one draft per item.
+- `content_versions.created_at`: when it was published. The 20 newest versions are kept, without the AI notes.
+
+**RLS**: superadmins only; `anon` has no privileges at all.
+
+**Functions and triggers**:
+
+- `publish_content(p_type, p_id, p_data)`: writes the row and gallery, keeps a version and drops the draft, all or nothing. Superadmins only. A new column of these tables has to be added to it.
+- `content_snapshot(p_type, p_id)`: the published state as stored in the history. Superadmins only.
+- `delete_media_if_unused`: when a draft or version goes, deletes its files unless a row, draft or version still refers to them.
+- Deleting an item deletes its draft and history.
+
+`work_experiences.is_published` (default off) hides an entry from visitors until it is published.
+
 ---
 
 ## 4. Security & RLS

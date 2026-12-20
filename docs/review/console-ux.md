@@ -116,6 +116,7 @@ Rules to keep:
 2. **Drafts and the new editor.** A superadmin-only drafts table, autosave,
    publish and discard, version history, side panel, slash menu, AI on the
    selection. Posts first, then projects and experience.
+   Built on 2026-12-20, with the migration `20261221000000_content_drafts.sql`.
 3. **Edit on the live page.** Projects and posts, using the same editor and
    drafts.
 4. **Lists and home.** One content list with search, filters, inline toggles

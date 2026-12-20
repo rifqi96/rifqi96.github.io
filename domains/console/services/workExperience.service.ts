@@ -1,11 +1,11 @@
 import { useSupabaseClient } from "@/composables/useSupabaseClient";
 import type { WorkExperience } from "@/types/WorkExperience";
 
-/** Fields the console can write */
+/** Columns a draft holds and publishing writes */
 export type WorkExperienceInput = Omit<
   WorkExperience,
-  "id" | "created_at" | "updated_at" | "media"
->;
+  "id" | "is_published" | "start_date" | "created_at" | "updated_at" | "media"
+> & { start_date: string | null };
 
 const COLUMNS_WITH_LOGO = "*, media!company_logo_media_id(*)";
 
@@ -36,17 +36,24 @@ export const experienceService = {
     return data as WorkExperience;
   },
 
-  // Create a new work experience
-  async createExperience(experience: WorkExperienceInput) {
+  /** Add an empty, unpublished entry for a draft to belong to */
+  async createExperience() {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("work_experiences")
-      .insert([experience])
-      .select()
+      .insert({
+        company: "Untitled",
+        position: "",
+        location: "",
+        description: "",
+        start_date: new Date().toISOString().slice(0, 10),
+        is_published: false,
+      })
+      .select("id")
       .single();
 
     if (error) throw error;
-    return data as WorkExperience;
+    return data.id as string;
   },
 
   /** Import from CSV: one insert, so either all rows or none */
@@ -56,20 +63,6 @@ export const experienceService = {
       .from("work_experiences")
       .insert(experiences);
     if (error) throw error;
-  },
-
-  // Update a work experience
-  async updateExperience(id: string, experience: WorkExperienceInput) {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("work_experiences")
-      .update(experience)
-      .eq("id", id)
-      .select(COLUMNS_WITH_LOGO)
-      .single();
-
-    if (error) throw error;
-    return data as WorkExperience;
   },
 
   // Delete a work experience

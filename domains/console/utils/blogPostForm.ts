@@ -12,14 +12,15 @@ export interface BlogPostFormValues {
   tags: string[];
   media_id: string | null;
   image_url: string | null;
-  is_published: boolean;
   /** Value of a `datetime-local` input, in local time */
   published_at: string;
   ai_brief: PostBrief;
 }
 
 /** Form values for a post, or for a new one */
-export function toBlogPostForm(post?: BlogPost | null): BlogPostFormValues {
+export function toBlogPostForm(
+  post?: Partial<BlogPost> | null,
+): BlogPostFormValues {
   return {
     title: post?.title ?? "",
     slug: post?.slug ?? "",
@@ -28,37 +29,29 @@ export function toBlogPostForm(post?: BlogPost | null): BlogPostFormValues {
     tags: post?.tags ?? [],
     media_id: post?.media_id ?? null,
     image_url: post?.image_url ?? null,
-    is_published: post?.is_published ?? false,
     published_at: toDateTimeInput(post?.published_at),
     ai_brief: post?.ai_brief ?? {},
   };
 }
 
 /**
- * The row to save. Every optional field is sent, as null when empty: an
- * update leaves out a missing (undefined) key, so the old value would stay.
- * Publishing without a date publishes now; a draft keeps its date.
+ * The columns a draft holds and publishing writes. Every optional field is
+ * there, as null when empty. Publishing without a date publishes now.
  */
-export function toBlogPostInput(
-  value: BlogPostFormValues,
-  now: Date = new Date(),
-): BlogPostInput {
+export function toBlogPostInput(value: BlogPostFormValues): BlogPostInput {
   const hasBrief = Object.values(value.ai_brief).some(
     (answer) => answer?.trim(),
   );
   const tags = (value.tags ?? []).map((tag) => tag.trim()).filter(Boolean);
   return {
-    title: value.title.trim(),
-    slug: value.slug.trim(),
+    title: (value.title ?? "").trim(),
+    slug: (value.slug ?? "").trim(),
     description: (value.description ?? "").trim(),
     content: value.content,
     tags: [...new Set(tags)],
     media_id: value.media_id || null,
     image_url: value.image_url?.trim() || null,
-    is_published: value.is_published,
-    published_at:
-      fromDateTimeInput(value.published_at) ??
-      (value.is_published ? now.toISOString() : null),
+    published_at: fromDateTimeInput(value.published_at),
     ai_brief: hasBrief ? value.ai_brief : null,
   };
 }

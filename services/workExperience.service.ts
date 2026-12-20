@@ -1,6 +1,7 @@
 import type { WorkExperience } from "@/types/WorkExperience";
 
-// Work experience services
+// Public work experience services. Always filter on `is_published`: when the
+// owner is signed in, RLS would otherwise also return drafts.
 export const experienceService = {
   // Get all work experiences
   async getAllExperiences() {
@@ -20,6 +21,7 @@ export const experienceService = {
         )
       `,
       )
+      .eq("is_published", true)
       .order("start_date", { ascending: false });
 
     if (error) throw error;

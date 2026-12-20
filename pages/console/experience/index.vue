@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
+import StatusChip from "@/domains/console/components/StatusChip.vue";
+import { draftService } from "@/domains/console/services/draft.service";
 import { experienceService } from "@/domains/console/services/workExperience.service";
+import { withDrafts, type ListItem } from "@/domains/console/utils/contentList";
 import type { WorkExperience } from "@/types/WorkExperience";
-import type { Media } from "@/types/Media";
-import { mediaService } from "@/domains/console/services/media.service";
 import CsvUploader from "@/domains/console/components/CsvUploader.vue";
 import {
   useCsvImport,
@@ -18,7 +19,7 @@ useHead({
 });
 
 // State
-const experiences = ref<WorkExperience[]>([]);
+const experiences = ref<ListItem<WorkExperience>[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 
@@ -52,6 +53,8 @@ const {
         .map((technology: string) => technology.trim())
         .filter(Boolean) || [],
     company_url: data.company_url || "",
+    // Drafts: to check before they're on the site
+    is_published: false,
   }),
   validate: (data) => {
     if (!data.company) throw new Error("Company is required");
@@ -87,7 +90,11 @@ const loadExperiences = async () => {
   error.value = null;
 
   try {
-    experiences.value = await experienceService.getAllExperiences();
+    const [rows, drafts] = await Promise.all([
+      experienceService.getAllExperiences(),
+      draftService.getDrafts<Partial<WorkExperience>>("work_experience"),
+    ]);
+    experiences.value = withDrafts(rows, drafts);
   } catch (err: any) {
     console.error("Failed to load work experiences:", err);
     error.value = err.message || "Failed to load work experiences";
@@ -160,15 +167,16 @@ onMounted(async () => {
         :loading="loading"
         :items="experiences"
         :headers="[
-          { title: 'Company', key: 'company', width: '25%' },
+          { title: 'Company', key: 'company', width: '20%' },
           { title: 'Position', key: 'position', width: '25%' },
           { title: 'Period', key: 'period', width: '20%' },
           {
             title: 'Technologies',
             key: 'technologies',
-            width: '20%',
+            width: '15%',
             sortable: false,
           },
+          { title: 'Status', key: 'status', width: '10%', sortable: false },
           { title: 'Actions', key: 'actions', sortable: false, width: '10%' },
         ]"
         hover
@@ -176,7 +184,12 @@ onMounted(async () => {
       >
         <template v-slot:[`item.company`]="{ item }">
           <div class="d-flex align-center">
-            <span class="font-weight-medium">{{ item.company }}</span>
+            <NuxtLink
+              :to="{ name: 'console-experience-edit', params: { id: item.id } }"
+              class="company-name"
+            >
+              {{ item.company || "Untitled" }}
+            </NuxtLink>
             <v-btn
               v-if="item.company_url"
               icon="mdi-open-in-new"
@@ -218,6 +231,13 @@ onMounted(async () => {
           >
             {{ technology }}
           </v-chip>
+        </template>
+
+        <template v-slot:[`item.status`]="{ item }">
+          <StatusChip
+            :status="item.is_published ? 'live' : 'draft'"
+            :has-changes="item.hasChanges"
+          />
         </template>
 
         <template v-slot:[`item.actions`]="{ item }">
@@ -320,7 +340,7 @@ onMounted(async () => {
               Preview of {{ previewData.length }} items to be imported:
             </p>
             <p class="text-body-2 mb-4">
-              They're on the site as soon as you import them.
+              They're imported as drafts. Publish each one when it's ready.
             </p>
             <div class="csv-preview-table">
               <v-table density="compact" hover>
@@ -445,5 +465,15 @@ onMounted(async () => {
 .experience-table :deep(td) {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
+}
+
+.company-name {
+  font-weight: 500;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.company-name:not(:hover) {
+  text-decoration: none;
 }
 </style>

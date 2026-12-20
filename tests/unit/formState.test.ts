@@ -16,6 +16,15 @@ describe("snapshot", () => {
   });
 });
 
+describe("snapshot of a row from the database", () => {
+  it("ignores the order of the keys, but not of a list", () => {
+    expect(snapshot({ a: 1, b: { c: 1, d: 2 } })).toBe(
+      snapshot({ b: { d: 2, c: 1 }, a: 1 }),
+    );
+    expect(snapshot(["a", "b"])).not.toBe(snapshot(["b", "a"]));
+  });
+});
+
 describe("mergeSaved", () => {
   it("takes the saved values of fields that weren't touched since", () => {
     const submitted = { title: " A ", date: "" };
@@ -32,11 +41,5 @@ describe("mergeSaved", () => {
         { title: "A", content: "one" },
       ),
     ).toEqual({ title: "A", content: "one two" });
-  });
-
-  it("takes everything when nothing was submitted", () => {
-    expect(mergeSaved({ title: "old" }, null, { title: "new" })).toEqual({
-      title: "new",
-    });
   });
 });

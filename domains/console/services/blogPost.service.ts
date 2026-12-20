@@ -2,10 +2,11 @@ import type { PostBrief } from "@/types/Ai";
 import type { BlogPost } from "@/types/BlogPost";
 import { useSupabaseClient } from "@/composables/useSupabaseClient";
 
-/** Fields the console form writes */
+/** Columns a draft holds and publishing writes */
 export type BlogPostInput = Omit<
   BlogPost,
   | "id"
+  | "is_published"
   | "order"
   | "author_id"
   | "content_blocks"
@@ -56,10 +57,11 @@ export const blogPostService = {
   },
 
   /**
-   * Create a blog post by the signed-in user. Like a new project it gets
-   * order 0, so it comes first until the list is reordered.
+   * Add an empty, unpublished post by the signed-in user, for a draft to
+   * belong to. Like a new project it gets order 0, so it comes first until
+   * the list is reordered.
    */
-  async createPost(post: BlogPostInput) {
+  async createPost() {
     const supabase = useSupabaseClient();
     const {
       data: { user },
@@ -67,28 +69,19 @@ export const blogPostService = {
 
     const { data, error } = await supabase
       .from("blog_posts")
-      .insert({ ...post, author_id: user?.id })
-      .select(COLUMNS)
+      .insert({
+        title: "Untitled",
+        // Needed and unique; publishing writes the real address
+        slug: `draft-${crypto.randomUUID()}`,
+        content: "",
+        is_published: false,
+        author_id: user?.id,
+      })
+      .select("id")
       .single();
 
     if (error) throw error;
-    // The form carries on with this post, so keep the brief it just saved
-    return { ...(data as unknown as BlogPost), ai_brief: post.ai_brief };
-  },
-
-  // Update a blog post
-  async updatePost(id: string, post: BlogPostInput) {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .update(post)
-      .eq("id", id)
-      .select(COLUMNS)
-      .single();
-
-    if (error) throw error;
-    // The form carries on with this post, so keep the brief it just saved
-    return { ...(data as unknown as BlogPost), ai_brief: post.ai_brief };
+    return data.id as string;
   },
 
   // Delete a blog post

@@ -23,7 +23,6 @@ export function useTextRewrite(
   contentEditor: Ref<RewritableEditor | null>,
 ) {
   const descriptionRange = ref<{ start: number; end: number } | null>(null);
-  const contentHasSelection = ref(false);
   const rewriteOpen = ref(false);
   const rewriteSelection = ref<RewriteSelection | null>(null);
   let contentRange: { from: number; to: number } | null = null;
@@ -86,7 +85,6 @@ export function useTextRewrite(
 
   return {
     descriptionRange,
-    contentHasSelection,
     rewriteOpen,
     rewriteSelection,
     trackDescriptionSelection,

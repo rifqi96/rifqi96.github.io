@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import {
-  projectService,
-  type ProjectInput,
-} from "@/domains/console/services/project.service";
+import StatusChip from "@/domains/console/components/StatusChip.vue";
+import { draftService } from "@/domains/console/services/draft.service";
+import { projectService } from "@/domains/console/services/project.service";
+import { withDrafts, type ListItem } from "@/domains/console/utils/contentList";
 import type { Project } from "@/types/Project";
-import { mediaService } from "@/domains/console/services/media.service";
-import type { Media } from "@/types/Media";
 import CsvUploader from "@/domains/console/components/CsvUploader.vue";
 import {
   useCsvImport,
@@ -20,14 +18,7 @@ useHead({
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
 
-const STATUSES = {
-  draft: { label: "Draft", color: "warning" },
-  coming_soon: { label: "Coming soon", color: "info" },
-  live: { label: "Live", color: "success" },
-};
-const getStatus = (project: Project) => STATUSES[getProjectStatus(project)];
-
-const projects = ref<Project[]>([]);
+const projects = ref<ListItem<Project>[]>([]);
 const loading = ref(false);
 const error = ref<string | null>(null);
 const dragEnabled = ref(false);
@@ -76,7 +67,11 @@ async function loadProjects() {
   loading.value = true;
   error.value = null;
   try {
-    projects.value = await projectService.getAllProjects();
+    const [rows, drafts] = await Promise.all([
+      projectService.getAllProjects(),
+      draftService.getDrafts<Partial<Project>>("project"),
+    ]);
+    projects.value = withDrafts(rows, drafts);
   } catch (err) {
     error.value = "Failed to load projects";
     console.error(err);
@@ -107,7 +102,7 @@ async function handleImport() {
   importing.value = true;
   importError.value = null;
   try {
-    await projectService.importFromCSV(previewData.value as ProjectInput[]);
+    await projectService.importFromCSV(previewData.value as Partial<Project>[]);
     importDialog.value = false;
     resetImport();
     await loadProjects();
@@ -151,12 +146,8 @@ function toggleDragMode() {
 async function updateOrder() {
   try {
     loading.value = true;
-    await Promise.all(
-      projects.value.map((project, index) =>
-        projectService.updateProject(project.id, {
-          order: index + 1,
-        }),
-      ),
+    await projectService.reorderProjects(
+      projects.value.map((project) => project.id),
     );
     loading.value = false;
   } catch (err) {
@@ -254,6 +245,15 @@ onMounted(() => {
         hover
         class="projects-table"
       >
+        <template v-slot:[`item.title`]="{ item }">
+          <NuxtLink
+            :to="{ name: 'console-projects-edit', params: { id: item.id } }"
+            class="project-title"
+          >
+            {{ item.title || "Untitled" }}
+          </NuxtLink>
+        </template>
+
         <template v-slot:[`item.technologies`]="{ item }">
           <v-chip
             v-for="tech in item.technologies"
@@ -268,9 +268,10 @@ onMounted(() => {
         </template>
 
         <template v-slot:[`item.status`]="{ item }">
-          <v-chip :color="getStatus(item).color" size="small">
-            {{ getStatus(item).label }}
-          </v-chip>
+          <StatusChip
+            :status="getProjectStatus(item)"
+            :has-changes="item.hasChanges"
+          />
         </template>
 
         <template v-slot:[`item.actions`]="{ item }">
@@ -324,7 +325,9 @@ onMounted(() => {
                 <div class="order-number mr-4">{{ index + 1 }}</div>
                 <div class="flex-grow-1">
                   <div class="d-flex flex-column">
-                    <div class="text-h6">{{ project.title }}</div>
+                    <div class="text-h6">
+                      {{ project.title || "Untitled" }}
+                    </div>
                     <div class="text-body-2 text-truncate">
                       {{ project.description }}
                     </div>
@@ -350,13 +353,7 @@ onMounted(() => {
                     </div>
                   </div>
                 </div>
-                <v-chip
-                  :color="getStatus(project).color"
-                  size="small"
-                  class="ml-2"
-                >
-                  {{ getStatus(project).label }}
-                </v-chip>
+                <StatusChip :status="getProjectStatus(project)" class="ml-2" />
               </div>
             </v-card>
           </template>
@@ -533,6 +530,16 @@ onMounted(() => {
 .projects-table :deep(td) {
   padding-top: 12px !important;
   padding-bottom: 12px !important;
+}
+
+.project-title {
+  font-weight: 500;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.project-title:not(:hover) {
+  text-decoration: none;
 }
 
 /* Draggable styles */

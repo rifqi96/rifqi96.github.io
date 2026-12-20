@@ -46,52 +46,18 @@ export const mediaService = {
     return media;
   },
 
-  async delete(mediaId: string): Promise<void> {
-    const supabase = useSupabaseClient();
-
-    // Get media record first to get the storage path
-    const { data: media, error: fetchError } = await supabase
-      .from("media")
-      .select("storage_path")
-      .eq("id", mediaId)
-      .single();
-
-    if (fetchError) {
-      throw fetchError;
-    }
-
-    // Now delete the database record
-    const { error: deleteError } = await supabase
-      .from("media")
-      .delete()
-      .eq("id", mediaId);
-
-    if (deleteError) {
-      throw deleteError;
-    }
-
-    // The storage object will be deleted by the database trigger
-    // No need to manually delete from storage as the trigger handles it
-  },
-
   /**
-   * Delete a file nothing refers to any more. A failure only leaves the file
-   * in storage, so it's logged instead of failing the save it follows.
+   * The files with these ids. Files nothing refers to any more are deleted by
+   * the database (see docs/SUPABASE.md), never from here.
    */
-  async deleteUnused(mediaId: string): Promise<void> {
-    try {
-      await mediaService.delete(mediaId);
-    } catch (err) {
-      console.error("Error deleting unused media:", err);
-    }
-  },
-
-  /** After a save: delete the image the record had before, if it changed */
-  async deleteReplaced(
-    previousId?: string | null,
-    savedId?: string | null,
-  ): Promise<void> {
-    if (!previousId || previousId === savedId) return;
-    await mediaService.deleteUnused(previousId);
+  async getByIds(ids: string[]): Promise<Media[]> {
+    if (!ids.length) return [];
+    const supabase = useSupabaseClient();
+    const { data, error } = await supabase
+      .from("media")
+      .select("*")
+      .in("id", ids);
+    if (error) throw error;
+    return data as Media[];
   },
 };

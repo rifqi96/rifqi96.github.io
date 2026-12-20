@@ -18,7 +18,7 @@ export interface ExperienceFormValues {
 
 /** Form values for a work experience, or for a new one */
 export function toExperienceForm(
-  experience?: WorkExperience | null,
+  experience?: Partial<WorkExperience> | null,
 ): ExperienceFormValues {
   return {
     company: experience?.company ?? "",
@@ -35,19 +35,19 @@ export function toExperienceForm(
   };
 }
 
-/** The row to save: every optional field is sent, as null when empty */
+/** The columns a draft holds and publishing writes, null when empty */
 export function toExperienceInput(
   value: ExperienceFormValues,
 ): WorkExperienceInput {
   return {
-    company: value.company.trim(),
-    position: value.position.trim(),
-    location: value.location.trim(),
-    description: value.description,
-    start_date: value.start_date,
+    company: (value.company ?? "").trim(),
+    position: (value.position ?? "").trim(),
+    location: (value.location ?? "").trim(),
+    description: (value.description ?? "").trim(),
+    start_date: value.start_date || null,
     end_date: value.current ? null : value.end_date || null,
-    current: value.current,
-    technologies: value.technologies,
+    current: !!value.current,
+    technologies: value.technologies ?? [],
     company_url: value.company_url?.trim() || null,
     company_logo_url: value.company_logo_url?.trim() || null,
     company_logo_media_id: value.company_logo_media_id || null,

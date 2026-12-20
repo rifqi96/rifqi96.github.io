@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import Draggable from "vuedraggable-es";
+import StatusChip from "@/domains/console/components/StatusChip.vue";
 import { blogPostService } from "@/domains/console/services/blogPost.service";
+import { draftService } from "@/domains/console/services/draft.service";
+import { withDrafts, type ListItem } from "@/domains/console/utils/contentList";
 import type { BlogPost } from "@/types/BlogPost";
 import { getBlogPostStatus } from "@/utils/blogPost.util";
 
@@ -11,7 +14,7 @@ useHead({
 
 const mainDomain = useRuntimeConfig().public.mainDomain;
 
-const posts = ref<BlogPost[]>([]);
+const posts = ref<ListItem<BlogPost>[]>([]);
 const loading = ref(true);
 const error = ref<string | null>(null);
 const reordering = ref(false);
@@ -19,7 +22,11 @@ const reordering = ref(false);
 async function loadPosts() {
   loading.value = true;
   try {
-    posts.value = await blogPostService.getAllPosts();
+    const [rows, drafts] = await Promise.all([
+      blogPostService.getAllPosts(),
+      draftService.getDrafts<Partial<BlogPost>>("blog_post"),
+    ]);
+    posts.value = withDrafts(rows, drafts);
   } catch (err) {
     error.value = "Failed to load blog posts";
     console.error("Error loading blog posts:", err);
@@ -71,13 +78,6 @@ const formatDate = (value: string) =>
     dateStyle: "medium",
     timeStyle: "short",
   }).format(new Date(value));
-
-const STATUSES = {
-  draft: { label: "Draft", color: "warning" },
-  scheduled: { label: "Scheduled", color: "info" },
-  live: { label: "Live", color: "success" },
-};
-const getStatus = (post: BlogPost) => STATUSES[getBlogPostStatus(post)];
 
 const headers = [
   { title: "Title", key: "title" },
@@ -158,8 +158,13 @@ onMounted(loadPosts);
           class="blog-posts-table"
         >
           <template #[`item.title`]="{ item }">
-            <div class="post-title">{{ item.title }}</div>
-            <div class="text-body-2 text-medium-emphasis">
+            <NuxtLink
+              :to="{ name: 'console-blog-edit', params: { id: item.id } }"
+              class="post-title"
+            >
+              {{ item.title || "Untitled" }}
+            </NuxtLink>
+            <div v-if="item.slug" class="text-body-2 text-medium-emphasis">
               /blog/{{ item.slug }}
             </div>
             <div v-if="item.tags?.length" class="d-flex flex-wrap ga-1 mt-2">
@@ -170,9 +175,10 @@ onMounted(loadPosts);
           </template>
 
           <template #[`item.status`]="{ item }">
-            <v-chip :color="getStatus(item).color" size="small">
-              {{ getStatus(item).label }}
-            </v-chip>
+            <StatusChip
+              :status="getBlogPostStatus(item)"
+              :has-changes="item.hasChanges"
+            />
           </template>
 
           <template #[`item.published_at`]="{ item }">
@@ -229,18 +235,14 @@ onMounted(loadPosts);
                 <v-icon class="mr-3 drag-handle" icon="mdi-drag" />
                 <div class="order-number mr-4">{{ index + 1 }}</div>
                 <div class="flex-grow-1 draggable-post__text">
-                  <div class="text-h6 text-truncate">{{ element.title }}</div>
+                  <div class="text-h6 text-truncate">
+                    {{ element.title || "Untitled" }}
+                  </div>
                   <div class="text-body-2 text-truncate">
                     {{ element.description }}
                   </div>
                 </div>
-                <v-chip
-                  :color="getStatus(element).color"
-                  size="small"
-                  class="ml-2"
-                >
-                  {{ getStatus(element).label }}
-                </v-chip>
+                <StatusChip :status="getBlogPostStatus(element)" class="ml-2" />
               </div>
             </v-card>
           </template>
@@ -286,6 +288,12 @@ onMounted(loadPosts);
 
 .post-title {
   font-weight: 500;
+  color: inherit;
+  text-underline-offset: 3px;
+}
+
+.post-title:not(:hover) {
+  text-decoration: none;
 }
 
 /* Draggable styles */
