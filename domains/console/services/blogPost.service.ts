@@ -1,252 +1,136 @@
-import type { BlogPost, ContentBlock } from "@/types/BlogPost";
+import type { PostBrief } from "@/types/Ai";
+import type { BlogPost } from "@/types/BlogPost";
 import { useSupabaseClient } from "@/composables/useSupabaseClient";
 
+/** Fields the console form writes */
+export type BlogPostInput = Omit<
+  BlogPost,
+  | "id"
+  | "order"
+  | "author_id"
+  | "content_blocks"
+  | "created_at"
+  | "updated_at"
+  | "media"
+  | "author"
+>;
+
+// Columns are listed instead of `*`: browser clients may not read `ai_brief`
+// with the row, as anyone who can see a post could then read it too. A new
+// column has to be granted in a migration as well (see docs/SUPABASE.md).
+const COLUMNS =
+  "id, title, slug, description, content, tags, image_url, media_id, is_published, published_at, order, author_id, created_at, updated_at, author:profiles(*), media(*)";
+
+// Blog post services. The list comes without AI briefs: don't save the brief
+// of a post from the list, it would be cleared.
 export const blogPostService = {
   // Get all blog posts
   async getAllPosts() {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
+      .select(COLUMNS)
       .order("order", { ascending: true })
+      .order("published_at", { ascending: false, nullsFirst: true })
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return data as BlogPost[];
+    return data as unknown as BlogPost[];
   },
 
-  // Get a single blog post
+  // Get a single blog post, with its AI brief
   async getPost(id: string) {
     const supabase = useSupabaseClient();
+    const [post, brief] = await Promise.all([
+      supabase.from("blog_posts").select(COLUMNS).eq("id", id).single(),
+      supabase.rpc("get_blog_post_ai_brief", { p_id: id }),
+    ]);
+
+    // Without the brief the form would open empty and clear it on save
+    if (post.error) throw post.error;
+    if (brief.error) throw brief.error;
+    return {
+      ...(post.data as unknown as BlogPost),
+      ai_brief: brief.data as PostBrief | null,
+    };
+  },
+
+  /**
+   * Create a blog post by the signed-in user. Like a new project it gets
+   * order 0, so it comes first until the list is reordered.
+   */
+  async createPost(post: BlogPostInput) {
+    const supabase = useSupabaseClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
     const { data, error } = await supabase
       .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
-      .eq("id", id)
+      .insert({ ...post, author_id: user?.id })
+      .select(COLUMNS)
       .single();
 
     if (error) throw error;
-    return data as BlogPost;
-  },
-
-  // Get a single blog post by slug
-  async getPostBySlug(slug: string) {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
-      .eq("slug", slug)
-      .single();
-
-    if (error) throw error;
-    return data as BlogPost;
-  },
-
-  // Create a new blog post
-  async createPost(post: Partial<BlogPost>) {
-    const supabase = useSupabaseClient();
-
-    // Set author_id to current user if not provided
-    if (!post.author_id) {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      post.author_id = user?.id;
-    }
-
-    // Set default values
-    if (post.content_blocks === undefined) {
-      post.content_blocks = [];
-    }
-
-    // Get the highest order value and add 1
-    const { data: maxOrderData } = await supabase
-      .from("blog_posts")
-      .select("order")
-      .order("order", { ascending: false })
-      .limit(1);
-
-    const maxOrder =
-      maxOrderData && maxOrderData.length > 0 ? maxOrderData[0].order : 0;
-    post.order = maxOrder + 1;
-
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .insert([post])
-      .select("*, author:profiles(*), media(*)");
-
-    if (error) throw error;
-    return data[0] as BlogPost;
+    // The form carries on with this post, so keep the brief it just saved
+    return { ...(data as unknown as BlogPost), ai_brief: post.ai_brief };
   },
 
   // Update a blog post
-  async updatePost(id: string, post: Partial<BlogPost>) {
+  async updatePost(id: string, post: BlogPostInput) {
     const supabase = useSupabaseClient();
-
-    // Check if slug is being updated and if it's unique
-    if (post.title) {
-      const newSlug = await this.generateSlug(post.title, id);
-      post.slug = newSlug;
-    }
-
     const { data, error } = await supabase
       .from("blog_posts")
       .update(post)
       .eq("id", id)
-      .select("*, author:profiles(*), media(*)");
+      .select(COLUMNS)
+      .single();
 
     if (error) throw error;
-    return data[0] as BlogPost;
+    // The form carries on with this post, so keep the brief it just saved
+    return { ...(data as unknown as BlogPost), ai_brief: post.ai_brief };
   },
 
   // Delete a blog post
   async deletePost(id: string) {
     const supabase = useSupabaseClient();
     const { error } = await supabase.from("blog_posts").delete().eq("id", id);
-
     if (error) throw error;
-    return true;
   },
 
-  // Update the order of blog posts
-  async updateOrder(posts: { id: string; order: number }[]) {
+  /** Save the list order: the first id gets order 1 */
+  async reorderPosts(ids: string[]) {
     const supabase = useSupabaseClient();
-
-    // Create an array of update operations
-    const updates = posts.map(({ id, order }) => ({
-      id,
-      order,
-    }));
-
-    // Use upsert to update multiple records
-    const { error } = await supabase
-      .from("blog_posts")
-      .upsert(updates, { onConflict: "id" });
-
-    if (error) throw error;
-    return true;
-  },
-
-  // Generate a unique slug from title
-  async generateSlug(title: string, existingId?: string) {
-    const supabase = useSupabaseClient();
-
-    // Convert title to slug format
-    let slug = title
-      .toLowerCase()
-      .replace(/[^\w\s-]/g, "") // Remove special chars
-      .replace(/\s+/g, "-") // Replace spaces with hyphens
-      .replace(/-+/g, "-") // Replace multiple hyphens with single hyphen
-      .trim();
-
-    // Check if slug exists
-    const { data } = await supabase
-      .from("blog_posts")
-      .select("id, slug")
-      .eq("slug", slug);
-
-    // If slug exists and it's not the current post, append a number
-    if (data && data.length > 0 && (!existingId || data[0].id !== existingId)) {
-      let counter = 1;
-      let newSlug = `${slug}-${counter}`;
-
-      // Keep checking until we find a unique slug
-      let isUnique = false;
-      while (!isUnique) {
-        const { data: checkData } = await supabase
+    const results = await Promise.all(
+      ids.map((id, index) =>
+        supabase
           .from("blog_posts")
-          .select("id")
-          .eq("slug", newSlug);
-
-        if (!checkData || checkData.length === 0) {
-          slug = newSlug;
-          isUnique = true;
-        } else {
-          counter++;
-          newSlug = `${slug}-${counter}`;
-        }
-      }
-    }
-
-    return slug;
+          .update({ order: index + 1 })
+          .eq("id", id),
+      ),
+    );
+    const failed = results.find((result) => result.error);
+    if (failed?.error) throw failed.error;
   },
 
-  // Convert markdown content to content blocks
-  convertMarkdownToBlocks(markdown: string): ContentBlock[] {
-    // Simple conversion - in a real implementation, this would be more sophisticated
-    const blocks: ContentBlock[] = [];
-
-    // Split by double newlines to separate paragraphs
-    const paragraphs = markdown.split(/\n\n+/);
-
-    paragraphs.forEach((paragraph, index) => {
-      const trimmed = paragraph.trim();
-      if (!trimmed) return;
-
-      // Check if it's a heading
-      const headingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/);
-      if (headingMatch) {
-        const level = headingMatch[1].length;
-        blocks.push({
-          id: `heading-${index}`,
-          type: "heading",
-          content: headingMatch[2],
-          attrs: { level },
-        });
-        return;
-      }
-
-      // Check if it's a list
-      if (trimmed.match(/^[-*]\s+/m)) {
-        const items = trimmed
-          .split(/\n/)
-          .map((item) => item.replace(/^[-*]\s+/, "").trim())
-          .filter(Boolean);
-
-        blocks.push({
-          id: `list-${index}`,
-          type: "bulletList",
-          content: items,
-        });
-        return;
-      }
-
-      // Default to paragraph
-      blocks.push({
-        id: `paragraph-${index}`,
-        type: "paragraph",
-        content: trimmed,
-      });
-    });
-
-    return blocks;
+  /** Every tag in use, in alphabetical order */
+  async getTags() {
+    const supabase = useSupabaseClient();
+    const { data, error } = await supabase.from("blog_posts").select("tags");
+    if (error) throw error;
+    const tags = (data as Pick<BlogPost, "tags">[]).flatMap(
+      (post) => post.tags ?? [],
+    );
+    return [...new Set(tags)].sort((a, b) => a.localeCompare(b));
   },
 
-  // Convert content blocks to markdown
-  convertBlocksToMarkdown(blocks: ContentBlock[]): string {
-    if (!blocks || !blocks.length) return "";
-
-    return blocks
-      .map((block) => {
-        switch (block.type) {
-          case "heading": {
-            const level = block.attrs?.level || 1;
-            return `${"#".repeat(level)} ${block.content}\n\n`;
-          }
-
-          case "bulletList": {
-            if (Array.isArray(block.content)) {
-              return (
-                block.content.map((item) => `- ${item}`).join("\n") + "\n\n"
-              );
-            }
-            return "";
-          }
-
-          case "paragraph":
-          default:
-            return `${block.content}\n\n`;
-        }
-      })
-      .join("");
+  /** Whether a slug is free (ignoring the post being edited) */
+  async isSlugAvailable(slug: string, exceptId?: string) {
+    const supabase = useSupabaseClient();
+    let query = supabase.from("blog_posts").select("id").eq("slug", slug);
+    if (exceptId) query = query.neq("id", exceptId);
+    const { data, error } = await query.limit(1);
+    if (error) throw error;
+    return !data?.length;
   },
 };

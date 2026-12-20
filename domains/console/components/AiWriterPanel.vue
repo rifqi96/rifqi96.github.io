@@ -1,37 +1,42 @@
 <script setup lang="ts">
-import { useProjectWriter } from "@/domains/console/composables/useProjectWriter";
+import { useAiWriter } from "@/domains/console/composables/useAiWriter";
 import type {
   DraftMode,
   DraftResult,
   DraftTarget,
+  PostBrief,
   ProjectBrief,
-  ProjectFacts,
+  WriterBrief,
+  WriterContext,
 } from "@/types/Ai";
 
 /**
- * "Write with AI": a short interview, then a streamed draft of the card
- * description and/or the detail page write-up. Nothing changes in the form
+ * "Write with AI": a short interview, then a streamed draft of the
+ * short description and/or the long text (write-up or post). Nothing changes in the form
  * until "Insert" is clicked.
  */
 const props = defineProps<{
-  facts: ProjectFacts;
+  /** What is being written about, with the facts from its form */
+  context: WriterContext;
   existing: { description: string; content: string };
-  /** The write-up is only offered when the project has a detail page */
-  hasDetailPage: boolean;
+  /** Whether there is a long text: a project may have no detail page */
+  canWriteContent: boolean;
 }>();
 
 const open = defineModel<boolean>({ required: true });
-const brief = defineModel<ProjectBrief>("brief", { required: true });
+const brief = defineModel<WriterBrief>("brief", { required: true });
 
 const emit = defineEmits<{
   (event: "insert", value: DraftResult): void;
 }>();
 
-const questions: Array<{
-  key: keyof ProjectBrief;
+interface Question {
+  key: keyof ProjectBrief | keyof PostBrief;
   label: string;
   hint: string;
-}> = [
+}
+
+const projectQuestions: Question[] = [
   {
     key: "summary",
     label: "What is it, and who is it for?",
@@ -64,14 +69,60 @@ const questions: Array<{
   },
 ];
 
-const target = ref<DraftTarget>(props.hasDetailPage ? "both" : "description");
-const targetItems: Array<{ value: DraftTarget; title: string }> = [
-  { value: "description", title: "Description" },
-  { value: "content", title: "Write-up" },
-  { value: "both", title: "Both" },
+const postQuestions: Question[] = [
+  {
+    key: "topic",
+    label: "What is the post about?",
+    hint: "The one thing it explains or argues",
+  },
+  {
+    key: "audience",
+    label: "Who is it for?",
+    hint: "What they already know, what they're stuck on",
+  },
+  {
+    key: "points",
+    label: "Points to make",
+    hint: "Rough notes or an outline, in any order",
+  },
+  {
+    key: "experience",
+    label: "Your own experience or examples",
+    hint: "What you tried, what broke, code, numbers. Only what's true.",
+  },
+  {
+    key: "takeaway",
+    label: "What should the reader take away?",
+    hint: "What they can do or decide after reading",
+  },
+  {
+    key: "notes",
+    label: "Anything else",
+    hint: "Links, tone, what to leave out",
+  },
 ];
+
+const isPost = computed(() => props.context.subject === "post");
+const questions = computed(() =>
+  isPost.value ? postQuestions : projectQuestions,
+);
+const contentLabel = computed(() => (isPost.value ? "Post" : "Write-up"));
+
+/** The brief of either subject, read by question key */
+const answers = computed(
+  () => brief.value as Partial<Record<Question["key"], string>>,
+);
+
+const target = ref<DraftTarget>(props.canWriteContent ? "both" : "description");
+const targetItems = computed<Array<{ value: DraftTarget; title: string }>>(
+  () => [
+    { value: "description", title: "Description" },
+    { value: "content", title: contentLabel.value },
+    { value: "both", title: "Both" },
+  ],
+);
 watch(
-  () => props.hasDetailPage,
+  () => props.canWriteContent,
   (has) => {
     if (!has) target.value = "description";
   },
@@ -86,7 +137,7 @@ const hasExisting = computed(() => {
 });
 const mode = ref<DraftMode>("fill");
 
-const writer = useProjectWriter();
+const writer = useAiWriter();
 
 const answered = computed(() =>
   Object.values(brief.value).some((value) => value?.trim()),
@@ -94,9 +145,9 @@ const answered = computed(() =>
 
 function generate() {
   writer.run({
+    ...props.context,
     kind: "draft",
     brief: brief.value,
-    facts: props.facts,
     target: target.value,
     mode: hasExisting.value ? mode.value : "fill",
     existing:
@@ -144,7 +195,7 @@ function discard() {
   writer.reset();
 }
 
-function updateAnswer(key: keyof ProjectBrief, value: string) {
+function updateAnswer(key: Question["key"], value: string) {
   brief.value = { ...brief.value, [key]: value };
 }
 </script>
@@ -180,7 +231,7 @@ function updateAnswer(key: keyof ProjectBrief, value: string) {
       <v-textarea
         v-for="question in questions"
         :key="question.key"
-        :model-value="brief[question.key] ?? ''"
+        :model-value="answers[question.key] ?? ''"
         :label="question.label"
         :hint="question.hint"
         rows="2"
@@ -193,7 +244,7 @@ function updateAnswer(key: keyof ProjectBrief, value: string) {
         "
       />
 
-      <template v-if="hasDetailPage">
+      <template v-if="canWriteContent">
         <div class="text-body-2 text-medium-emphasis mb-1">Write</div>
         <v-btn-toggle
           v-model="target"
@@ -285,7 +336,7 @@ function updateAnswer(key: keyof ProjectBrief, value: string) {
           </div>
           <div v-if="result.content" class="ai-field">
             <p class="ai-field-label">
-              Write-up
+              {{ contentLabel }}
               <span v-if="replaces.content">(replaces current)</span>
             </p>
             <!-- Sanitised on the server: only the editor's tags remain -->
@@ -305,7 +356,7 @@ function updateAnswer(key: keyof ProjectBrief, value: string) {
             <p class="ai-streaming">{{ writer.preview.value.description }}</p>
           </div>
           <div v-if="writer.preview.value.content" class="ai-field">
-            <p class="ai-field-label">Write-up</p>
+            <p class="ai-field-label">{{ contentLabel }}</p>
             <p class="ai-streaming">
               {{ plain(writer.preview.value.content) }}
             </p>

@@ -2,11 +2,11 @@
  * Composable for loading projects data
  */
 import type { Ref } from "vue";
-import type { Project } from "@/types/Project";
+import type { ProjectSummary } from "@/types/Project";
 import { projectService } from "@/services/project.service";
 
 export function useProject(is_featured: boolean = false): {
-  projects: Ref<Project[] | null>;
+  projects: Ref<ProjectSummary[] | null>;
   status: Ref<"idle" | "pending" | "success" | "error">;
   error: Ref<Error | null>;
   refresh: () => Promise<void>;

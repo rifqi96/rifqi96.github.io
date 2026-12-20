@@ -1,3 +1,4 @@
+import type { ProjectBrief } from "@/types/Ai";
 import type { Media } from "@/types/Media";
 import type { Project, ProjectMedia } from "@/types/Project";
 
@@ -7,32 +8,48 @@ export type ProjectInput = Omit<
   "id" | "created_at" | "updated_at" | "media" | "gallery"
 >;
 
-// Project services
+// Columns are listed instead of `*`: browser clients may not read `ai_brief`
+// with the row, as anyone who can see a project could then read it too. A new
+// column has to be granted in a migration as well (see docs/SUPABASE.md).
+const COLUMNS =
+  "id, title, slug, description, content, role, outcome, technologies, link, repo_url, image_url, media_id, start_date, end_date, is_featured, is_available, is_coming_soon, is_published, has_detail_page, order, created_at, updated_at";
+const COLUMNS_WITH_MEDIA = `${COLUMNS}, media(*)`;
+
+// Project services. Only `getProject` loads the AI brief: don't save the brief
+// of a project that came from another call, it would be cleared.
 export const projectService = {
   // Get all projects
   async getAllProjects() {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("projects")
-      .select("*, media(*)")
+      .select(COLUMNS_WITH_MEDIA)
       .order("order", { ascending: true })
       .order("created_at", { ascending: false });
 
     if (error) throw error;
-    return data as (Project & { media: Media | null })[];
+    return data as unknown as (Project & { media: Media | null })[];
   },
 
-  // Get a single project
+  // Get a single project, with its AI brief
   async getProject(id: string) {
     const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("projects")
-      .select("*, media(*)")
-      .eq("id", id)
-      .single();
+    const [project, brief] = await Promise.all([
+      supabase
+        .from("projects")
+        .select(COLUMNS_WITH_MEDIA)
+        .eq("id", id)
+        .single(),
+      supabase.rpc("get_project_ai_brief", { p_id: id }),
+    ]);
 
-    if (error) throw error;
-    return data as Project & { media: Media | null };
+    // Without the brief the form would open empty and clear it on save
+    if (project.error) throw project.error;
+    if (brief.error) throw brief.error;
+    return {
+      ...(project.data as unknown as Project & { media: Media | null }),
+      ai_brief: brief.data as ProjectBrief | null,
+    };
   },
 
   // Create a new project
@@ -41,11 +58,11 @@ export const projectService = {
     const { data, error } = await supabase
       .from("projects")
       .insert(project)
-      .select()
+      .select(COLUMNS)
       .single();
 
     if (error) throw error;
-    return data as Project;
+    return data as unknown as Project;
   },
 
   // Update a project
@@ -55,11 +72,11 @@ export const projectService = {
       .from("projects")
       .update(project)
       .eq("id", id)
-      .select()
+      .select(COLUMNS)
       .single();
 
     if (error) throw error;
-    return data as Project;
+    return data as unknown as Project;
   },
 
   // Delete a project
@@ -75,10 +92,10 @@ export const projectService = {
     const { data, error } = await supabase
       .from("projects")
       .insert(projects)
-      .select();
+      .select(COLUMNS);
 
     if (error) throw error;
-    return data as Project[];
+    return data as unknown as Project[];
   },
 
   /** Whether a slug is free (ignoring the project being edited) */

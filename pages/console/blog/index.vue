@@ -1,125 +1,97 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import Draggable from "vuedraggable-es";
 import { blogPostService } from "@/domains/console/services/blogPost.service";
 import type { BlogPost } from "@/types/BlogPost";
-import { mediaService } from "@/domains/console/services/media.service";
-import Draggable from "vuedraggable-es";
+import { getBlogPostStatus } from "@/utils/blogPost.util";
 
 useHead({
   title: "Blog Management",
   meta: [{ name: "robots", content: "noindex, nofollow" }],
 });
 
+const mainDomain = useRuntimeConfig().public.mainDomain;
+
 const posts = ref<BlogPost[]>([]);
-const loading = ref(false);
+const loading = ref(true);
 const error = ref<string | null>(null);
-const dragEnabled = ref(false);
-const isDragging = ref(false);
-const orderChanged = ref(false);
+const reordering = ref(false);
 
-// Dialog states
-const deleteDialog = ref(false);
-const selectedPost = ref<BlogPost | null>(null);
-
-// Load blog posts
 async function loadPosts() {
   loading.value = true;
-  error.value = null;
   try {
     posts.value = await blogPostService.getAllPosts();
   } catch (err) {
     error.value = "Failed to load blog posts";
-    console.error(err);
+    console.error("Error loading blog posts:", err);
   } finally {
     loading.value = false;
   }
 }
 
-// Delete blog post
+// Delete, after a confirmation
+const deleteDialog = ref(false);
+const deleting = ref(false);
+const selectedPost = ref<BlogPost | null>(null);
+
+function askDelete(post: BlogPost) {
+  selectedPost.value = post;
+  deleteDialog.value = true;
+}
+
 async function handleDelete() {
   if (!selectedPost.value) return;
-
+  deleting.value = true;
+  error.value = null;
   try {
     await blogPostService.deletePost(selectedPost.value.id);
     await loadPosts();
-    deleteDialog.value = false;
-    selectedPost.value = null;
   } catch (err) {
     console.error("Error deleting blog post:", err);
-    error.value = "Failed to delete blog post";
+    error.value = "Failed to delete the post";
+  } finally {
+    deleting.value = false;
+    deleteDialog.value = false;
   }
 }
 
-// Update order after drag
-async function onDragEnd() {
-  isDragging.value = false;
-  if (orderChanged.value) {
-    await updateOrder();
-    orderChanged.value = false;
-  }
-}
-
-// Track when drag starts
-function onDragStart() {
-  isDragging.value = true;
-}
-
-// Handle changes during drag
-function onDragChange() {
-  orderChanged.value = true;
-}
-
-// Toggle drag mode
-function toggleDragMode() {
-  dragEnabled.value = !dragEnabled.value;
-  if (!dragEnabled.value && orderChanged.value) {
-    updateOrder();
-    orderChanged.value = false;
-  }
-}
-
-// Update order
-async function updateOrder() {
+/** Save the order after every move */
+async function saveOrder() {
+  error.value = null;
   try {
-    loading.value = true;
-    await blogPostService.updateOrder(
-      posts.value.map((post, index) => ({
-        id: post.id,
-        order: index + 1,
-      })),
-    );
-    loading.value = false;
+    await blogPostService.reorderPosts(posts.value.map((post) => post.id));
   } catch (err) {
-    console.error("Error updating order:", err);
-    error.value = "Failed to update order";
-    loading.value = false;
+    console.error("Error saving the order:", err);
+    await loadPosts();
+    error.value = "Failed to save the order";
   }
 }
 
-// Format date
-function formatDate(dateString: string) {
-  if (!dateString) return "";
-  const date = new Date(dateString);
-  return new Intl.DateTimeFormat("en-US", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-  }).format(date);
-}
+const formatDate = (value: string) =>
+  new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(value));
 
-// Get post status
-function getPostStatus(post: BlogPost) {
-  if (post.is_published) {
-    return { label: "Published", color: "success" };
-  } else {
-    return { label: "Draft", color: "warning" };
-  }
-}
+const STATUSES = {
+  draft: { label: "Draft", color: "warning" },
+  scheduled: { label: "Scheduled", color: "info" },
+  live: { label: "Live", color: "success" },
+};
+const getStatus = (post: BlogPost) => STATUSES[getBlogPostStatus(post)];
 
-// Initial load
-onMounted(() => {
-  loadPosts();
-});
+const headers = [
+  { title: "Title", key: "title" },
+  { title: "Status", key: "status", sortable: false },
+  { title: "Publish date", key: "published_at" },
+  {
+    title: "Actions",
+    key: "actions",
+    sortable: false,
+    align: "end" as const,
+  },
+];
+
+onMounted(loadPosts);
 </script>
 
 <template>
@@ -127,18 +99,15 @@ onMounted(() => {
     <v-container>
       <div class="d-flex justify-space-between align-center mb-6">
         <h1 class="text-h4">Blog Management</h1>
-        <div class="actions">
-          <CrossDomainButton
-            color="primary"
-            :to="{ name: 'console-blog-new' }"
-            prepend-icon="mdi-plus"
-          >
-            New Post
-          </CrossDomainButton>
-        </div>
+        <v-btn
+          color="primary"
+          :to="{ name: 'console-blog-new' }"
+          prepend-icon="mdi-plus"
+        >
+          New Post
+        </v-btn>
       </div>
 
-      <!-- Error Alert -->
       <v-alert
         v-if="error"
         type="error"
@@ -150,164 +119,150 @@ onMounted(() => {
         {{ error }}
       </v-alert>
 
-      <!-- Loading State -->
       <div v-if="loading" class="d-flex justify-center py-12">
-        <v-progress-circular
-          indeterminate
-          color="primary"
-          size="64"
-        ></v-progress-circular>
+        <v-progress-circular indeterminate color="primary" size="64" />
       </div>
 
-      <!-- Toggle Drag Button -->
-      <div v-if="!loading && posts.length > 1" class="mb-4 d-flex justify-end">
-        <v-btn
-          :color="dragEnabled ? 'success' : 'primary'"
-          :prepend-icon="dragEnabled ? 'mdi-check' : 'mdi-drag'"
-          @click="toggleDragMode"
-          class="ml-4"
+      <v-card v-else-if="!posts.length && !error" class="pa-4 text-center">
+        <v-card-text>
+          <p class="text-h6 mb-4">No posts yet</p>
+          <v-btn
+            color="primary"
+            :to="{ name: 'console-blog-new' }"
+            prepend-icon="mdi-plus"
+          >
+            Write the first post
+          </v-btn>
+        </v-card-text>
+      </v-card>
+
+      <template v-else>
+        <div v-if="posts.length > 1" class="mb-4 d-flex justify-end">
+          <v-btn
+            :color="reordering ? 'success' : 'primary'"
+            :prepend-icon="reordering ? 'mdi-check' : 'mdi-drag'"
+            variant="tonal"
+            @click="reordering = !reordering"
+          >
+            {{ reordering ? "Done" : "Reorder Posts" }}
+          </v-btn>
+        </div>
+
+        <v-data-table
+          v-if="!reordering"
+          :items="posts"
+          :headers="headers"
+          hover
+          class="blog-posts-table"
         >
-          {{ dragEnabled ? "Save Order" : "Reorder Posts" }}
-        </v-btn>
-      </div>
+          <template #[`item.title`]="{ item }">
+            <div class="post-title">{{ item.title }}</div>
+            <div class="text-body-2 text-medium-emphasis">
+              /blog/{{ item.slug }}
+            </div>
+            <div v-if="item.tags?.length" class="d-flex flex-wrap ga-1 mt-2">
+              <v-chip v-for="tag in item.tags" :key="tag" size="x-small">
+                {{ tag }}
+              </v-chip>
+            </div>
+          </template>
 
-      <!-- Blog Posts Table -->
-      <v-data-table
-        v-if="!loading && !dragEnabled"
-        :items="posts"
-        :headers="[
-          { title: 'Title', key: 'title', width: '30%' },
-          { title: 'Slug', key: 'slug', width: '20%' },
-          { title: 'Author', key: 'author', width: '15%' },
-          { title: 'Date', key: 'created_at', width: '15%' },
-          { title: 'Status', key: 'status', width: '10%' },
-          { title: 'Actions', key: 'actions', sortable: false, width: '10%' },
-        ]"
-        hover
-        class="blog-posts-table"
-      >
-        <template v-slot:[`item.author`]="{ item }">
-          {{ item.author?.email || "Unknown" }}
-        </template>
+          <template #[`item.status`]="{ item }">
+            <v-chip :color="getStatus(item).color" size="small">
+              {{ getStatus(item).label }}
+            </v-chip>
+          </template>
 
-        <template v-slot:[`item.created_at`]="{ item }">
-          {{ formatDate(item.created_at) }}
-        </template>
+          <template #[`item.published_at`]="{ item }">
+            {{
+              item.is_published && item.published_at
+                ? formatDate(item.published_at)
+                : "–"
+            }}
+          </template>
 
-        <template v-slot:[`item.status`]="{ item }">
-          <v-chip :color="getPostStatus(item).color" size="small">
-            {{ getPostStatus(item).label }}
-          </v-chip>
-        </template>
+          <template #[`item.actions`]="{ item }">
+            <div class="d-flex justify-end">
+              <v-btn
+                v-if="getBlogPostStatus(item) === 'live'"
+                icon="mdi-eye"
+                size="small"
+                variant="text"
+                :href="buildDomainUrl(mainDomain, `/blog/${item.slug}`)"
+                target="_blank"
+                rel="noopener"
+                :aria-label="`View ${item.title}`"
+              />
+              <v-btn
+                icon="mdi-pencil"
+                size="small"
+                variant="text"
+                :to="{ name: 'console-blog-edit', params: { id: item.id } }"
+                :aria-label="`Edit ${item.title}`"
+              />
+              <v-btn
+                icon="mdi-delete"
+                size="small"
+                variant="text"
+                color="error"
+                :aria-label="`Delete ${item.title}`"
+                @click="askDelete(item)"
+              />
+            </div>
+          </template>
+        </v-data-table>
 
-        <template v-slot:[`item.actions`]="{ item }">
-          <v-btn
-            icon="mdi-eye"
-            size="small"
-            variant="text"
-            class="mr-2"
-            :href="`/blog/${item.slug}`"
-            target="_blank"
-          ></v-btn>
-          <v-btn
-            icon="mdi-pencil"
-            size="small"
-            variant="text"
-            class="mr-2"
-            :to="{
-              name: 'console-blog-edit',
-              params: { id: item.id },
-            }"
-          ></v-btn>
-          <v-btn
-            icon="mdi-delete"
-            size="small"
-            variant="text"
-            color="error"
-            @click="
-              selectedPost = item;
-              deleteDialog = true;
-            "
-          ></v-btn>
-        </template>
-      </v-data-table>
-
-      <!-- Draggable Blog Posts List -->
-      <div v-if="!loading && dragEnabled" class="draggable-posts-container">
         <Draggable
+          v-else
           v-model="posts"
           item-key="id"
-          handle=".handle"
-          @start="onDragStart"
-          @end="onDragEnd"
-          @change="onDragChange"
+          handle=".drag-handle"
           :animation="200"
           ghost-class="ghost-post"
+          @change="saveOrder"
         >
-          <template #item="{ element: post, index }">
-            <v-card
-              class="mb-3 draggable-post"
-              :class="{ 'is-dragging': isDragging }"
-            >
+          <template #item="{ element, index }">
+            <v-card class="mb-3 draggable-post">
               <div class="d-flex align-center pa-4">
-                <v-icon
-                  class="handle mr-3 drag-handle"
-                  icon="mdi-drag"
-                ></v-icon>
+                <v-icon class="mr-3 drag-handle" icon="mdi-drag" />
                 <div class="order-number mr-4">{{ index + 1 }}</div>
-                <div class="flex-grow-1">
-                  <div class="d-flex flex-column">
-                    <div class="text-h6">{{ post.title }}</div>
-                    <div class="text-body-2 text-truncate">
-                      {{ post.description }}
-                    </div>
+                <div class="flex-grow-1 draggable-post__text">
+                  <div class="text-h6 text-truncate">{{ element.title }}</div>
+                  <div class="text-body-2 text-truncate">
+                    {{ element.description }}
                   </div>
                 </div>
                 <v-chip
-                  :color="getPostStatus(post).color"
+                  :color="getStatus(element).color"
                   size="small"
                   class="ml-2"
                 >
-                  {{ getPostStatus(post).label }}
+                  {{ getStatus(element).label }}
                 </v-chip>
               </div>
             </v-card>
           </template>
         </Draggable>
-      </div>
-
-      <!-- No Posts Message -->
-      <v-card v-if="!loading && posts.length === 0" class="pa-4 text-center">
-        <v-card-text>
-          <p class="text-h6 mb-4">No blog posts found</p>
-          <p class="mb-4">Get started by creating your first blog post.</p>
-          <CrossDomainButton
-            color="primary"
-            :to="{ name: 'console-blog-new' }"
-            prepend-icon="mdi-plus"
-          >
-            Create Blog Post
-          </CrossDomainButton>
-        </v-card-text>
-      </v-card>
+      </template>
     </v-container>
 
-    <!-- Delete confirmation dialog -->
     <v-dialog v-model="deleteDialog" max-width="500px">
       <v-card>
-        <v-card-title class="text-h5">Delete Blog Post</v-card-title>
+        <v-card-title class="text-h5">Delete post</v-card-title>
         <v-card-text>
-          Are you sure you want to delete "{{ selectedPost?.title }}"? This
-          action cannot be undone.
+          Delete "{{ selectedPost?.title }}"? This cannot be undone.
         </v-card-text>
         <v-card-actions>
-          <v-spacer></v-spacer>
-          <v-btn color="primary" variant="text" @click="deleteDialog = false"
-            >Cancel</v-btn
+          <v-spacer />
+          <v-btn variant="text" @click="deleteDialog = false">Cancel</v-btn>
+          <v-btn
+            color="error"
+            variant="text"
+            :loading="deleting"
+            @click="handleDelete"
           >
-          <v-btn color="error" variant="text" @click="handleDelete"
-            >Delete</v-btn
-          >
+            Delete
+          </v-btn>
         </v-card-actions>
       </v-card>
     </v-dialog>
@@ -327,13 +282,12 @@ onMounted(() => {
   padding-bottom: 12px !important;
 }
 
-/* Draggable styles */
-.draggable-posts-container {
-  padding: 8px 0;
+.post-title {
+  font-weight: 500;
 }
 
+/* Draggable styles */
 .draggable-post {
-  transition: all 0.3s ease;
   border: 1px solid rgba(var(--v-theme-on-surface), 0.12);
 }
 
@@ -355,8 +309,9 @@ onMounted(() => {
   background: rgb(var(--v-theme-surface-variant));
 }
 
-.is-dragging {
-  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+/* Lets a long title truncate */
+.draggable-post__text {
+  min-width: 0;
 }
 
 .order-number {

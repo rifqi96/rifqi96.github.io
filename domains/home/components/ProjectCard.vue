@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { mediaService } from "@/services/media.service";
-import type { Project } from "@/types/Project";
+import type { ProjectSummary } from "@/types/Project";
 
 interface Props {
-  project: Project;
+  project: ProjectSummary;
   /** Position in the list, shown as a mono label ("01") */
   index?: number;
   /** "horizontal": large featured card; "vertical": grid card */

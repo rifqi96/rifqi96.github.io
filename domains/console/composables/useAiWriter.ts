@@ -6,7 +6,7 @@ import type { DraftResult, WriterEvent, WriterRequest } from "@/types/Ai";
  * `preview` holds the text of each field as it streams in (raw model output:
  * show it as plain text only); `result` is the final, sanitised answer.
  */
-export function useProjectWriter() {
+export function useAiWriter() {
   const { authHeader } = useConsoleApi();
 
   const running = ref(false);
@@ -36,7 +36,7 @@ export function useProjectWriter() {
     running.value = true;
     controller = new AbortController();
     try {
-      const response = await fetch("/api/console/ai/project-draft", {
+      const response = await fetch("/api/console/ai/draft", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

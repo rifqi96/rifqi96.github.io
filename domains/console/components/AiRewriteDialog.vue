@@ -1,14 +1,15 @@
 <script setup lang="ts">
-import { useProjectWriter } from "@/domains/console/composables/useProjectWriter";
-import type { ProjectFacts, RewriteSelection } from "@/types/Ai";
+import { useAiWriter } from "@/domains/console/composables/useAiWriter";
+import type { RewriteSelection, WriterContext } from "@/types/Ai";
 
 /**
- * Rewrite the selected part of the description or write-up. Shows the
+ * Rewrite the selected part of the description or the long text. Shows the
  * selection and the rewrite side by side; only "Replace" changes the text.
  */
 const props = defineProps<{
   selection: RewriteSelection | null;
-  facts: ProjectFacts;
+  /** The form the text belongs to */
+  context: WriterContext;
 }>();
 
 const open = defineModel<boolean>({ required: true });
@@ -18,15 +19,15 @@ const emit = defineEmits<{
 }>();
 
 const instruction = ref("");
-const suggestions = [
+const suggestions = computed(() => [
   "Shorter",
   "More concrete",
   "More technical",
-  "Emphasise my role",
+  props.context.subject === "project" ? "Emphasise my role" : "Add an example",
   "Simpler words",
-];
+]);
 
-const writer = useProjectWriter();
+const writer = useAiWriter();
 
 watch(open, (isOpen) => {
   if (isOpen) {
@@ -40,13 +41,13 @@ watch(open, (isOpen) => {
 function rewrite() {
   if (!props.selection) return;
   writer.run({
+    ...props.context,
     kind: "rewrite",
     field: props.selection.field,
     text: props.selection.text,
     before: props.selection.before,
     after: props.selection.after,
     instruction: instruction.value.trim() || undefined,
-    facts: props.facts,
   });
 }
 

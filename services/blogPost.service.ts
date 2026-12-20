@@ -1,90 +1,54 @@
-import type { BlogPost } from "@/types/BlogPost";
+import type { BlogPostPage, BlogPostSummary } from "@/types/BlogPost";
 import { useSupabaseClient } from "@/composables/useSupabaseClient";
+import { mediaService } from "@/services/media.service";
 
+// Columns are listed instead of `*`: the AI brief must not reach the public
+// site (visitors aren't allowed to read that column).
+const SUMMARY_COLUMNS =
+  "id, title, slug, description, tags, image_url, published_at, media(*)";
+const PAGE_COLUMNS = `${SUMMARY_COLUMNS}, content, updated_at`;
+
+// Public blog services. Always filter on `is_published` and the date: when
+// the owner is signed in, RLS would otherwise also return drafts and
+// scheduled posts on the public site.
 export const blogPostService = {
-  // Get all published blog posts
-  async getAllPublishedPosts() {
+  /** Live posts in the console's order, newest first within the same place */
+  async getLivePosts() {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
+      .select(SUMMARY_COLUMNS)
       .eq("is_published", true)
+      .lte("published_at", new Date().toISOString())
       .order("order", { ascending: true })
-      .order("created_at", { ascending: false });
+      .order("published_at", { ascending: false });
 
     if (error) throw error;
-    return data as BlogPost[];
+    return data as unknown as BlogPostSummary[];
   },
 
-  // Get a single blog post by ID
-  async getPost(id: string) {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
-      .eq("id", id)
-      .single();
-
-    if (error) throw error;
-    return data as BlogPost;
-  },
-
-  // Get a single blog post by slug
+  /** A live post, or null when it doesn't exist or isn't live */
   async getPostBySlug(slug: string) {
     const supabase = useSupabaseClient();
     const { data, error } = await supabase
       .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
+      .select(PAGE_COLUMNS)
       .eq("slug", slug)
       .eq("is_published", true)
-      .single();
+      .lte("published_at", new Date().toISOString())
+      .maybeSingle();
 
     if (error) throw error;
-    return data as BlogPost;
-  },
-
-  // Get featured blog posts
-  async getFeaturedPosts(limit = 3) {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
-      .eq("is_published", true)
-      .order("order", { ascending: true })
-      .limit(limit);
-
-    if (error) throw error;
-    return data as BlogPost[];
-  },
-
-  // Get blog posts by tag
-  async getPostsByTag(tag: string) {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("*, author:profiles(*), media(*)")
-      .eq("is_published", true)
-      .contains("tags", [tag])
-      .order("created_at", { ascending: false });
-
-    if (error) throw error;
-    return data as BlogPost[];
-  },
-
-  // Get all unique tags from published posts
-  async getAllTags() {
-    const supabase = useSupabaseClient();
-    const { data, error } = await supabase
-      .from("blog_posts")
-      .select("tags")
-      .eq("is_published", true);
-
-    if (error) throw error;
-
-    // Extract all tags and remove duplicates
-    const allTags = data.flatMap((post) => post.tags || []);
-    const uniqueTags = [...new Set(allTags)];
-
-    return uniqueTags;
+    return data as unknown as BlogPostPage | null;
   },
 };
+
+/** The uploaded cover, else the cover URL, else "" */
+export function getPostCoverUrl(
+  post: Pick<BlogPostSummary, "media" | "image_url">,
+): string {
+  if (post.media && mediaService.isValidMedia(post.media)) {
+    return mediaService.getPublicUrl(post.media);
+  }
+  return post.image_url || "";
+}

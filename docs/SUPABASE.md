@@ -32,7 +32,7 @@ A custom enum type `user_role` defines two roles:
 1. **superadmin**  
 2. **whitelisted_user**  
 
-These roles drive the logic behind row-level security policies, granting `superadmin` broad privileges while restricting `whitelisted_user` to certain elevated privileges.
+`superadmin` has broad privileges in the row-level security policies. `whitelisted_user` is the role every new account gets and grants nothing by itself: being whitelisted means having a confirmed email in the `whitelist` table, which `is_whitelisted_user()` checks.
 
 ---
 
@@ -52,26 +52,38 @@ These roles drive the logic behind row-level security policies, granting `supera
 
 - **Auto-Whitelist Trigger**: If a new profile has a `superadmin` role, it automatically inserts the user’s email into the `whitelist`.
 
+**RLS Policies**:
+
+- Users can read their own profile; superadmins can read all of them.
+- Only superadmins can update a profile. Don't add a policy that lets users update their own row: it would include `role`.
+
 ### 3.2 `blog_posts`
 
 **Purpose**: Stores blog content and metadata.  
 **Key Columns**:
 
 - `id` (UUID PK)
-- `title`, `content`, `excerpt` (TEXT)
-- `slug` (TEXT, unique URL identifier)
-- `featured_image` (TEXT)
+- `title`, `description`, `content` (TEXT; `content` is HTML from the console editor)
+- `slug` (TEXT, unique, lowercase words joined by single dashes: the page is `/blog/<slug>`)
+- `image_url` (TEXT) or `media_id` (UUID, references `media.id`): the cover image
 - `tags` (TEXT[])
-- `is_published` (BOOLEAN)
-- `published_at` (TIMESTAMP)
+- `is_published` (BOOLEAN) and `published_at` (TIMESTAMP, required once published): a post dated in the future is scheduled
+- `order` (INTEGER): position in the list; posts in the same place are sorted newest first
+- `ai_brief` (JSONB): answers given to the AI writer, superadmins only (see Column privileges)
 - `author_id` (UUID, references `profiles.id`)
-- `created_at`, `updated_at` (timestamps)
+- `created_at`, `updated_at` (timestamps; `updated_at` follows changes to the post itself, not reordering)
+- `excerpt`, `content_blocks`: from the first editor, no longer used
 
 **RLS Policies**:
 
-- **Public Read**: Anyone can read posts where `is_published = true`.
+- **Public Read**: Anyone can read posts where `is_published = true` and `published_at` has passed.
 - **Author Policies**: Authors (matching `author_id`) can update or delete their own posts.
 - **Superadmin**: Has full CRUD access.
+
+**Column privileges** (also for `projects`): `anon` and `authenticated` are granted `SELECT` on named columns only, without `ai_brief`, so `select *` is refused.
+
+- A new column the site or the console reads has to be added to those grants in a migration, and to the column lists in `services/` and `domains/console/services/`.
+- The console reads a brief with `get_blog_post_ai_brief(p_id)` / `get_project_ai_brief(p_id)`, which refuse anyone but a superadmin. It writes the column directly.
 
 ### 3.3 `work_experiences`
 
@@ -120,6 +132,7 @@ These roles drive the logic behind row-level security policies, granting `supera
 - `is_coming_soon` (BOOLEAN)
 - `media_id` (UUID, references `media.id`)
 - `order` (INT, default 0, not null)
+- `ai_brief` (JSONB): answers given to the AI writer, superadmins only (see Column privileges in 3.2)
 - `created_at`, `updated_at` (timestamps)
 
 **Constraints**:
@@ -179,12 +192,12 @@ These roles drive the logic behind row-level security policies, granting `supera
 
 **Usage**:
 
-- During signup, if a user’s email appears in the whitelist, they may receive an elevated role.
+- Accounts whose confirmed email is in this table can read the `whitelisted` options and the playground features, from the moment it is added until it is removed.
 
 **RLS & View**:
 
 - **Superadmin**: Full manage/view.
-- `whitelist_with_profiles` (VIEW): Joins `whitelist` with `profiles` for an overview of who added whom.
+- `whitelist_with_profiles` (VIEW): Joins `whitelist` with `profiles` for an overview of who added whom. It runs with the reader's rights (`security_invoker`), so only superadmins get rows.
 
 ### 3.7 `options`
 

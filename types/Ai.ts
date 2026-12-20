@@ -3,6 +3,9 @@
 /** What the writer should produce */
 export type DraftTarget = "description" | "content" | "both";
 
+/** What is being written about */
+export type WriterSubject = "project" | "post";
+
 /** What to do with text that's already there */
 export type DraftMode = "fill" | "rewrite";
 
@@ -14,6 +17,17 @@ export interface ProjectBrief {
   decisions?: string;
   results?: string;
   /** Anything else: links, audience, what you'd do differently */
+  notes?: string;
+}
+
+/** Interview answers for a blog post; every one is optional */
+export interface PostBrief {
+  topic?: string;
+  audience?: string;
+  points?: string;
+  experience?: string;
+  takeaway?: string;
+  /** Anything else: links, tone, what to leave out */
   notes?: string;
 }
 
@@ -29,16 +43,29 @@ export interface ProjectFacts {
   outcome?: string;
 }
 
-export interface DraftRequest {
+/** Facts copied from the blog post form */
+export interface PostFacts {
+  title?: string;
+  tags?: string[];
+  description?: string;
+}
+
+/** The subject with its facts: what every request says about the form */
+export type WriterContext =
+  | { subject: "project"; facts: ProjectFacts }
+  | { subject: "post"; facts: PostFacts };
+
+export type WriterBrief = ProjectBrief | PostBrief;
+
+export type DraftRequest = WriterContext & {
   kind: "draft";
-  brief: ProjectBrief;
-  facts: ProjectFacts;
+  brief: WriterBrief;
   target: DraftTarget;
   mode: DraftMode;
   existing?: { description?: string; content?: string };
-}
+};
 
-export interface RewriteRequest {
+export type RewriteRequest = WriterContext & {
   kind: "rewrite";
   field: "description" | "content";
   /** The selected text */
@@ -48,8 +75,7 @@ export interface RewriteRequest {
   after?: string;
   /** "shorter", "more technical", ... */
   instruction?: string;
-  facts: ProjectFacts;
-}
+};
 
 export type WriterRequest = DraftRequest | RewriteRequest;
 
@@ -63,7 +89,7 @@ export interface RewriteSelection {
 
 export interface DraftResult {
   description?: string;
-  /** HTML limited to p, h2, h3, ul, ol, li, strong, em, a, code, blockquote */
+  /** HTML limited to the tags the subject supports (see prompts.ts) */
   content?: string;
   /** For a rewrite: the replacement of the selection */
   replacement?: string;

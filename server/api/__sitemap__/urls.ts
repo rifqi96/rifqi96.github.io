@@ -4,7 +4,7 @@ interface SitemapEntry {
 }
 
 /**
- * Pages of the main site that exist only in the database: published blog
+ * Pages of the main site that exist only in the database: live blog
  * posts and project detail pages. Listed in sitemap.xml next to the static
  * pages in nuxt.config (`sitemap.sources`).
  */
@@ -15,6 +15,7 @@ export default defineEventHandler(async (): Promise<SitemapEntry[]> => {
       .from("blog_posts")
       .select("slug, updated_at, published_at")
       .eq("is_published", true)
+      .lte("published_at", new Date().toISOString())
       .order("published_at", { ascending: false }),
     supabase
       .from("projects")

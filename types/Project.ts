@@ -28,12 +28,39 @@ export interface Project {
   role?: string | null;
   /** One-line result */
   outcome?: string | null;
-  /** Answers given to the AI writer, kept to regenerate later */
+  /**
+   * Answers given to the AI writer, kept to regenerate later. Superadmins
+   * only: loaded apart from the row, for the edit form
+   */
   ai_brief?: ProjectBrief | null;
   created_at: string;
   updated_at: string;
   gallery?: ProjectMedia[];
 }
+
+/** What the public project cards need of a project */
+export type ProjectSummary = Pick<
+  Project,
+  | "id"
+  | "title"
+  | "slug"
+  | "description"
+  | "technologies"
+  | "link"
+  | "repo_url"
+  | "image_url"
+  | "media"
+  | "is_available"
+  | "is_coming_soon"
+  | "has_detail_page"
+>;
+
+/** A project on its own page */
+export type ProjectPage = ProjectSummary &
+  Pick<
+    Project,
+    "content" | "role" | "outcome" | "start_date" | "end_date" | "gallery"
+  >;
 
 /** One gallery image of a project */
 export interface ProjectMedia {

@@ -40,12 +40,10 @@ export function useAuth() {
   };
 
   const checkWhitelistStatus = async () => {
-    const email = authState.value.user?.email;
-    if (!email) return false;
+    if (!authState.value.user) return false;
 
     try {
-      authState.value.isWhitelisted =
-        await supabaseWhitelist.isWhitelisted(email);
+      authState.value.isWhitelisted = await supabaseWhitelist.isWhitelisted();
     } catch (error) {
       console.error("Error checking whitelist status:", error);
       authState.value.isWhitelisted = false;

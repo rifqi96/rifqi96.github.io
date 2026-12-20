@@ -135,11 +135,7 @@ export default defineNuxtConfig({
   },
 
   // Include global CSS
-  css: [
-    "/assets/css/main.css",
-    "/assets/css/tokens.css",
-    "/components/Editor/styles/editor.scss",
-  ],
+  css: ["/assets/css/main.css", "/assets/css/tokens.css"],
 
   // Fonts: Inter Tight + JetBrains Mono for the public site, Poppins for the
   // console. @nuxt/fonts downloads and serves them from the app.

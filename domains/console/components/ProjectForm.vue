@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import AiRewriteDialog from "@/domains/console/components/AiRewriteDialog.vue";
 import AiWriterPanel from "@/domains/console/components/AiWriterPanel.vue";
-import ProjectContentEditor from "@/domains/console/components/ProjectContentEditor.vue";
+import ContentEditor from "@/domains/console/components/ContentEditor.vue";
+import CoverImageCard from "@/domains/console/components/CoverImageCard.vue";
 import ProjectGalleryManager from "@/domains/console/components/ProjectGalleryManager.vue";
-import { mediaService } from "@/domains/console/services/media.service";
+import { useTextRewrite } from "@/domains/console/composables/useTextRewrite";
 import {
   projectService,
   type ProjectInput,
 } from "@/domains/console/services/project.service";
-import type { DraftResult, ProjectFacts, RewriteSelection } from "@/types/Ai";
+import type { DraftResult, WriterContext } from "@/types/Ai";
 import type { Media } from "@/types/Media";
 import type { Project } from "@/types/Project";
 import {
@@ -35,13 +36,11 @@ const emit = defineEmits<{
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 const form = ref(toProjectForm(props.project));
-const currentMedia = ref<Media | null>(props.project?.media ?? null);
 
 watch(
   () => props.project,
   (project) => {
     form.value = toProjectForm(project);
-    currentMedia.value = project?.media ?? null;
     slugTouched.value = !!project?.slug;
   },
 );
@@ -77,57 +76,11 @@ const pageUrl = computed(() =>
     : "",
 );
 
-// Cover image: a URL or an uploaded file, not both
-const coverFile = ref<File | null>(null);
-const uploadingCover = ref(false);
-const error = ref<string | null>(null);
-
-async function onCoverPicked(event: Event) {
-  const input = event.target as HTMLInputElement;
-  const file = input.files?.[0];
-  if (!file) return;
-  uploadingCover.value = true;
-  try {
-    const media = await mediaService.upload({ file, folder: "projects" });
-    currentMedia.value = media;
-    form.value.media_id = media.id;
-    form.value.image_url = null;
-  } catch (err) {
-    console.error("Error uploading media:", err);
-    error.value = "Failed to upload the image";
-  } finally {
-    uploadingCover.value = false;
-  }
-}
-
-async function clearCover() {
-  uploadingCover.value = true;
-  try {
-    if (form.value.media_id) await mediaService.delete(form.value.media_id);
-    coverFile.value = null;
-    form.value.media_id = null;
-    form.value.image_url = null;
-    currentMedia.value = null;
-  } catch (err) {
-    console.error("Error clearing media:", err);
-    error.value = "Failed to remove the image";
-  } finally {
-    uploadingCover.value = false;
-  }
-}
-
-const coverPreview = computed(() =>
-  currentMedia.value
-    ? mediaService.getPublicUrl(currentMedia.value)
-    : form.value.image_url || "",
-);
-
 const formRef = ref<{ validate: () => Promise<{ valid: boolean }> } | null>(
   null,
 );
 
 async function submit() {
-  error.value = null;
   slugError.value = null;
   const { valid } = (await formRef.value?.validate()) ?? { valid: true };
   if (!valid) return;
@@ -153,22 +106,23 @@ async function submit() {
   emit("submit", toProjectInput(form.value, slug));
 }
 
-const contentEditorRef = ref<InstanceType<typeof ProjectContentEditor> | null>(
-  null,
-);
+const contentEditorRef = ref<InstanceType<typeof ContentEditor> | null>(null);
 
 // AI writer
 
 /** Facts from the form the AI may use */
-const facts = computed<ProjectFacts>(() => ({
-  title: form.value.title,
-  technologies: form.value.technologies,
-  link: form.value.link || undefined,
-  repoUrl: form.value.repo_url || undefined,
-  startDate: form.value.start_date,
-  endDate: form.value.end_date,
-  role: form.value.has_detail_page ? form.value.role : undefined,
-  outcome: form.value.has_detail_page ? form.value.outcome : undefined,
+const context = computed<WriterContext>(() => ({
+  subject: "project",
+  facts: {
+    title: form.value.title,
+    technologies: form.value.technologies,
+    link: form.value.link || undefined,
+    repoUrl: form.value.repo_url || undefined,
+    startDate: form.value.start_date,
+    endDate: form.value.end_date,
+    role: form.value.has_detail_page ? form.value.role : undefined,
+    outcome: form.value.has_detail_page ? form.value.outcome : undefined,
+  },
 }));
 
 const writerOpen = ref(false);
@@ -179,84 +133,22 @@ function insertDraft(result: DraftResult) {
 }
 
 // "Rewrite selection" in the description textarea or the write-up editor
-const descriptionRange = ref<{ start: number; end: number } | null>(null);
-const contentHasSelection = ref(false);
-const rewriteOpen = ref(false);
-const rewriteSelection = ref<RewriteSelection | null>(null);
-let contentRange: { from: number; to: number } | null = null;
-
-function trackDescriptionSelection(event: Event) {
-  // The listeners sit on the whole field: ignore events from its buttons
-  if (!(event.target instanceof HTMLTextAreaElement)) return;
-  const textarea = event.target;
-  descriptionRange.value =
-    textarea.selectionEnd > textarea.selectionStart
-      ? { start: textarea.selectionStart, end: textarea.selectionEnd }
-      : null;
-}
-
-function rewriteDescription() {
-  const range = descriptionRange.value;
-  if (!range) return;
-  const text = form.value.description;
-  rewriteSelection.value = {
-    field: "description",
-    text: text.slice(range.start, range.end),
-    before: text.slice(0, range.start),
-    after: text.slice(range.end),
-  };
-  contentRange = null;
-  rewriteOpen.value = true;
-}
-
-function rewriteContent() {
-  const selection = contentEditorRef.value?.getSelection();
-  if (!selection) return;
-  contentRange = { from: selection.from, to: selection.to };
-  rewriteSelection.value = {
-    field: "content",
-    text: selection.text,
-    before: selection.before,
-    after: selection.after,
-  };
-  rewriteOpen.value = true;
-}
-
-function applyRewrite(replacement: string) {
-  const selection = rewriteSelection.value;
-  if (!selection) return;
-  if (selection.field === "description" && descriptionRange.value) {
-    const { start, end } = descriptionRange.value;
-    const text = form.value.description;
-    form.value.description =
-      text.slice(0, start) + replacement + text.slice(end);
-    descriptionRange.value = null;
-  } else if (selection.field === "content" && contentRange) {
-    contentEditorRef.value?.replaceRange(
-      contentRange.from,
-      contentRange.to,
-      replacement,
-    );
-    contentRange = null;
-  }
-}
+const {
+  descriptionRange,
+  contentHasSelection,
+  rewriteOpen,
+  rewriteSelection,
+  trackDescriptionSelection,
+  rewriteDescription,
+  rewriteContent,
+  applyRewrite,
+} = useTextRewrite(form, contentEditorRef);
 
 defineExpose({ form, contentEditorRef });
 </script>
 
 <template>
   <v-form ref="formRef" @submit.prevent="submit">
-    <v-alert
-      v-if="error"
-      type="error"
-      variant="tonal"
-      class="mb-4"
-      closable
-      @click:close="error = null"
-    >
-      {{ error }}
-    </v-alert>
-
     <v-card class="mb-4">
       <v-card-title class="text-subtitle-1 pt-4 px-4 d-flex align-center">
         Project
@@ -358,51 +250,13 @@ defineExpose({ form, contentEditorRef });
       </v-card-text>
     </v-card>
 
-    <v-card class="mb-4">
-      <v-card-title class="text-subtitle-1 pt-4 px-4">Cover image</v-card-title>
-      <v-card-text class="pa-4">
-        <v-row>
-          <v-col cols="12" md="6">
-            <v-text-field
-              v-model="form.image_url"
-              label="Image URL"
-              hint="Or upload a file"
-              persistent-hint
-              :disabled="!!currentMedia || saving"
-            />
-          </v-col>
-          <v-col cols="12" md="6">
-            <v-file-input
-              v-model="coverFile"
-              label="Upload image"
-              accept="image/*"
-              :loading="uploadingCover"
-              :disabled="!!form.image_url || uploadingCover || saving"
-              @change="onCoverPicked"
-            />
-          </v-col>
-          <v-col v-if="coverPreview" cols="12">
-            <div class="d-flex align-center">
-              <v-img
-                :src="coverPreview"
-                max-width="160"
-                max-height="100"
-                cover
-                class="mr-4 rounded"
-              />
-              <v-btn
-                color="error"
-                variant="text"
-                icon="mdi-close"
-                aria-label="Remove image"
-                :loading="uploadingCover"
-                @click="clearCover"
-              />
-            </div>
-          </v-col>
-        </v-row>
-      </v-card-text>
-    </v-card>
+    <CoverImageCard
+      v-model:media-id="form.media_id"
+      v-model:image-url="form.image_url"
+      :media="project?.media"
+      folder="projects"
+      :disabled="saving"
+    />
 
     <v-card class="mb-4">
       <v-card-title class="text-subtitle-1 pt-4 px-4">Visibility</v-card-title>
@@ -504,7 +358,7 @@ defineExpose({ form, contentEditorRef });
                 Rewrite selection
               </v-btn>
             </div>
-            <ProjectContentEditor
+            <ContentEditor
               ref="contentEditorRef"
               v-model="form.content"
               :disabled="saving"
@@ -530,15 +384,15 @@ defineExpose({ form, contentEditorRef });
     <AiWriterPanel
       v-model="writerOpen"
       v-model:brief="form.ai_brief"
-      :facts="facts"
+      :context="context"
       :existing="{ description: form.description, content: form.content }"
-      :has-detail-page="form.has_detail_page"
+      :can-write-content="form.has_detail_page"
       @insert="insertDraft"
     />
     <AiRewriteDialog
       v-model="rewriteOpen"
       :selection="rewriteSelection"
-      :facts="facts"
+      :context="context"
       @replace="applyRewrite"
     />
 
