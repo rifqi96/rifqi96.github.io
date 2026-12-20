@@ -1,6 +1,8 @@
 /** One line of "Before you publish" */
 export interface PublishCheck {
   label: string;
+  /** Says it when the label alone doesn't: "No cover image" */
+  missing?: string;
   ok: boolean;
   /** Has to be fixed first; the others are only advice */
   required?: boolean;
@@ -113,6 +115,7 @@ export function checkBlogPost(post: {
     slugCheck(post.slug),
     {
       label: "Cover image",
+      missing: "No cover image",
       ok: !!post.media_id || filled(post.image_url),
       field: "cover",
     },
@@ -146,19 +149,31 @@ export function checkProject(project: {
     },
     {
       label: "Cover image",
+      missing: "No cover image",
       ok: !!project.media_id || filled(project.image_url),
       field: "cover",
     },
     {
       label: "Technologies",
+      missing: "No technologies",
       ok: !!project.technologies?.length,
       field: "technologies",
     },
     ...(project.has_detail_page
       ? [
           slugCheck(project.slug),
-          { label: "Outcome", ok: filled(project.outcome), field: "outcome" },
-          { label: "Write-up", ok: filled(project.content), field: "content" },
+          {
+            label: "Outcome",
+            missing: "No outcome",
+            ok: filled(project.outcome),
+            field: "outcome",
+          },
+          {
+            label: "Write-up",
+            missing: "No write-up",
+            ok: filled(project.content),
+            field: "content",
+          },
           ...getTextChecks(project.content ?? ""),
         ]
       : []),

@@ -48,6 +48,14 @@ function set(nextMediaId: string | null, nextUrl: string | null) {
   imageUrl.value = nextUrl;
 }
 
+/** Until it's published or discarded: the file may be deleted then */
+const canUndo = computed(() => {
+  if (!previous.value) return false;
+  const { mediaId: id, imageUrl: url } = previous.value;
+  if (id === mediaId.value && url === imageUrl.value) return false;
+  return !id || !!props.media[id];
+});
+
 function undo() {
   if (!previous.value) return;
   mediaId.value = previous.value.mediaId;
@@ -145,7 +153,7 @@ function applyLink() {
         Use an address
       </v-btn>
       <v-btn
-        v-if="previous"
+        v-if="canUndo"
         :variant="source ? 'flat' : 'text'"
         :color="source ? 'surface' : undefined"
         prepend-icon="mdi-undo"

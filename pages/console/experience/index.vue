@@ -208,7 +208,7 @@ onMounted(async () => {
         </template>
 
         <template v-slot:[`item.period`]="{ item }">
-          <div class="d-flex align-center">
+          <div class="d-flex flex-wrap align-center">
             {{ formatDate(item.start_date) }} - {{ formatDate(item.end_date) }}
             <v-chip
               v-if="item.current"

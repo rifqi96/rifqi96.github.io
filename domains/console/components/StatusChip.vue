@@ -7,11 +7,12 @@ const props = defineProps<{
   hasChanges?: boolean;
 }>();
 
+// Darker than the theme's status colours, which are too pale for small text
 const STATUSES: Record<ContentStatus, { label: string; color: string }> = {
-  draft: { label: "Draft", color: "warning" },
-  scheduled: { label: "Scheduled", color: "info" },
-  coming_soon: { label: "Coming soon", color: "info" },
-  live: { label: "Live", color: "success" },
+  draft: { label: "Draft", color: "#8A4B08" },
+  scheduled: { label: "Scheduled", color: "#1D4ED8" },
+  coming_soon: { label: "Coming soon", color: "#1D4ED8" },
+  live: { label: "Live", color: "#00664E" },
 };
 
 // A draft is all unpublished changes: no need to say it twice

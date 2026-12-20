@@ -89,6 +89,15 @@ function remove(index: number) {
   removed.value = { item: items.value[index], index };
   items.value = items.value.filter((_item, position) => position !== index);
 }
+/** Until it's published or discarded: the file may be deleted then */
+const canUndo = computed(() => {
+  const id = removed.value?.item.media_id;
+  return (
+    !!id &&
+    !!props.media[id] &&
+    !items.value.some((item) => item.media_id === id)
+  );
+});
 function undoRemove() {
   if (!removed.value) return;
   const next = [...items.value];
@@ -169,7 +178,7 @@ function undoRemove() {
       </v-btn>
       <span class="gallery-note">or drop them here, up to 8 MB each</span>
     </div>
-    <p v-if="removed" class="gallery-note mt-2" role="status">
+    <p v-if="canUndo" class="gallery-note mt-2" role="status">
       Image removed.
       <v-btn variant="text" @click="undoRemove">Undo</v-btn>
     </p>

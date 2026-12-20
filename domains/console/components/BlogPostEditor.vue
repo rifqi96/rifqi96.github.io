@@ -29,7 +29,10 @@ const { form, data, media, row, addUpload } = session;
 const state = reactive(session);
 
 const knownTags = useKnownTags();
-useAutoSlug(form, () => state.isPublished);
+useAutoSlug(form, {
+  isPublished: () =>
+    state.isPublished || !!row.value?.published_at || !!state.versions.length,
+});
 
 const mainDomain = useRuntimeConfig().public.mainDomain;
 const siteAddress = buildDomainUrl(mainDomain, "/blog/");

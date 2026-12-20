@@ -149,11 +149,7 @@ async function publishNow() {
                 color="warning"
                 size="20"
               />
-              {{
-                check.label.includes(" ")
-                  ? check.label
-                  : `No ${check.label.toLowerCase()}`
-              }}
+              {{ check.missing ?? check.label }}
             </button>
           </li>
         </ul>

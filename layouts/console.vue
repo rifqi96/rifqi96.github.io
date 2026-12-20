@@ -47,80 +47,83 @@ const isActive = (path: string) =>
 </script>
 
 <template>
-  <v-app v-if="isAuthenticated && isSuperAdmin">
-    <!-- Navigation drawer -->
-    <v-navigation-drawer
-      v-model="drawer"
-      :rail="rail && !mobile"
-      mobile-breakpoint="md"
-      @click="rail = false"
-    >
-      <v-list-item
-        prepend-avatar="/profile-thumb.webp"
-        :title="user?.full_name || user?.email"
-        :subtitle="user?.role"
-        class="py-4"
+  <!-- The server doesn't know who is signed in: nothing to render there -->
+  <ClientOnly>
+    <v-app v-if="isAuthenticated && isSuperAdmin">
+      <!-- Navigation drawer -->
+      <v-navigation-drawer
+        v-model="drawer"
+        :rail="rail && !mobile"
+        mobile-breakpoint="md"
+        @click="rail = false"
       >
-        <template v-slot:append>
-          <v-btn
-            v-if="!mobile"
-            variant="text"
-            icon="mdi-chevron-left"
-            aria-label="Collapse the menu"
-            @click.stop="rail = !rail"
-          ></v-btn>
-        </template>
-      </v-list-item>
-
-      <v-divider></v-divider>
-
-      <v-list density="compact" nav>
         <v-list-item
-          v-for="item in navItems"
-          :key="item.title"
-          :prepend-icon="item.icon"
-          :title="item.title"
-          :to="item.to"
-          :active="isActive(item.to)"
-          rounded="lg"
-          class="mb-1"
-        ></v-list-item>
-      </v-list>
+          prepend-avatar="/profile-thumb.webp"
+          :title="user?.full_name || user?.email"
+          :subtitle="user?.role"
+          class="py-4"
+        >
+          <template v-slot:append>
+            <v-btn
+              v-if="!mobile"
+              variant="text"
+              icon="mdi-chevron-left"
+              aria-label="Collapse the menu"
+              @click.stop="rail = !rail"
+            ></v-btn>
+          </template>
+        </v-list-item>
 
-      <template v-slot:append>
-        <div class="pa-2">
-          <v-btn
-            block
-            color="error"
-            prepend-icon="mdi-logout"
-            @click="handleLogout"
-          >
-            Logout
-          </v-btn>
-        </div>
-      </template>
-    </v-navigation-drawer>
+        <v-divider></v-divider>
 
-    <!-- App bar -->
-    <v-app-bar color="primary" density="comfortable">
-      <v-app-bar-nav-icon
-        v-if="mobile"
-        aria-label="Open the menu"
-        @click="drawer = !drawer"
-      />
-      <v-app-bar-title>Admin Console</v-app-bar-title>
-      <v-btn icon :href="mainSiteUrl" target="_blank" title="View Site">
-        <v-icon>mdi-web</v-icon>
-      </v-btn>
-    </v-app-bar>
+        <v-list density="compact" nav>
+          <v-list-item
+            v-for="item in navItems"
+            :key="item.title"
+            :prepend-icon="item.icon"
+            :title="item.title"
+            :to="item.to"
+            :active="isActive(item.to)"
+            rounded="lg"
+            class="mb-1"
+          ></v-list-item>
+        </v-list>
 
-    <!-- Main content -->
-    <v-main class="bg-grey-lighten-4">
-      <v-container fluid>
-        <slot></slot>
-      </v-container>
-    </v-main>
-  </v-app>
+        <template v-slot:append>
+          <div class="pa-2">
+            <v-btn
+              block
+              color="error"
+              prepend-icon="mdi-logout"
+              @click="handleLogout"
+            >
+              Logout
+            </v-btn>
+          </div>
+        </template>
+      </v-navigation-drawer>
+
+      <!-- App bar -->
+      <v-app-bar color="primary" density="comfortable">
+        <v-app-bar-nav-icon
+          v-if="mobile"
+          aria-label="Open the menu"
+          @click="drawer = !drawer"
+        />
+        <v-app-bar-title>Admin Console</v-app-bar-title>
+        <v-btn icon :href="mainSiteUrl" target="_blank" title="View Site">
+          <v-icon>mdi-web</v-icon>
+        </v-btn>
+      </v-app-bar>
+
+      <!-- Main content -->
+      <v-main class="bg-grey-lighten-4">
+        <v-container fluid>
+          <slot></slot>
+        </v-container>
+      </v-main>
+    </v-app>
+  </ClientOnly>
 </template>
 
 <style scoped>

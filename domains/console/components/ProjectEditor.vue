@@ -35,7 +35,10 @@ const { form, data, media, row, addUpload } = session;
 const state = reactive(session);
 
 const knownTechnologies = useKnownTechnologies();
-useAutoSlug(form, () => state.isPublished);
+useAutoSlug(form, {
+  isPublished: () => state.isPublished || !!state.versions.length,
+  hasPage: () => form.value.has_detail_page,
+});
 
 const LINK_STATES: { value: ProjectLinkState; title: string }[] = [
   { value: "visible", title: "Show the link" },
@@ -356,7 +359,8 @@ const {
 }
 
 .card-preview {
-  max-width: 1200px;
+  /* As wide as a card in the grid of the projects page */
+  max-width: 440px;
   margin: 0 auto;
   padding: 64px 24px;
 }

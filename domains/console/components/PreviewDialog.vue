@@ -38,6 +38,7 @@ function onClick(event: MouseEvent) {
       </header>
       <v-theme-provider
         :theme="isDark ? 'siteDark' : 'siteLight'"
+        with-background
         class="preview-page"
         @click.capture="onClick"
       >

@@ -97,8 +97,8 @@ export function useContentSession<
     };
   }
 
-  /** Load the files a draft or version refers to and the row doesn't */
-  async function loadMedia(content: object) {
+  /** The files a row, draft or version refers to */
+  function getMediaIds(content: object) {
     const source = content as {
       media_id?: string | null;
       company_logo_media_id?: string | null;
@@ -108,8 +108,28 @@ export function useContentSession<
       source.media_id,
       source.company_logo_media_id,
       ...(source.gallery ?? []).map((item) => item.media_id),
-    ].filter((item): item is string => !!item && !media.value[item]);
-    addMedia(await mediaService.getByIds([...new Set(ids)]));
+    ].filter((item): item is string => !!item);
+    return [...new Set(ids)];
+  }
+
+  /** Load the files a draft or version refers to and the row doesn't */
+  async function loadMedia(content: object) {
+    const missing = getMediaIds(content).filter((item) => !media.value[item]);
+    addMedia(await mediaService.getByIds(missing));
+  }
+
+  /**
+   * The draft is gone, and so may be the files only it referred to: keep the
+   * ones still in use, so removing the others can't be undone any more.
+   */
+  function forgetUnusedMedia() {
+    const used = new Set([
+      ...getMediaIds(publishedData.value),
+      ...getMediaIds(data.value),
+    ]);
+    media.value = Object.fromEntries(
+      Object.entries(media.value).filter(([mediaId]) => used.has(mediaId)),
+    );
   }
 
   // Loading
@@ -198,6 +218,7 @@ export function useContentSession<
       revision.value = null;
       savedAt.value = null;
       uploads = [];
+      forgetUnusedMedia();
     } catch (err) {
       console.error("Error dropping an empty draft:", err);
     }
@@ -291,6 +312,7 @@ export function useContentSession<
     saved.value = snapshot(adapter.toData(published));
     // What was typed in the meantime stays, as the next draft
     form.value = mergeSaved(form.value, submitted, published);
+    forgetUnusedMedia();
     if (isDirty.value) schedule();
   }
 
@@ -349,6 +371,7 @@ export function useContentSession<
       form.value = adapter.toForm(row.value);
       saved.value = current.value;
       saveState.value = "idle";
+      forgetUnusedMedia();
     });
   }
 

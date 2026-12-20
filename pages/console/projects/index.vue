@@ -323,7 +323,7 @@ onMounted(() => {
                   icon="mdi-drag"
                 ></v-icon>
                 <div class="order-number mr-4">{{ index + 1 }}</div>
-                <div class="flex-grow-1">
+                <div class="project-info">
                   <div class="d-flex flex-column">
                     <div class="text-h6">
                       {{ project.title || "Untitled" }}
@@ -543,6 +543,12 @@ onMounted(() => {
 }
 
 /* Draggable styles */
+/* Lets a long description end in "…" instead of pushing the status out */
+.project-info {
+  flex: 1;
+  min-width: 0;
+}
+
 .draggable-projects-container {
   padding: 8px 0;
 }
@@ -575,6 +581,7 @@ onMounted(() => {
 }
 
 .order-number {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;

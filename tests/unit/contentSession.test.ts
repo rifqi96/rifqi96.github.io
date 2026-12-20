@@ -3,12 +3,19 @@ import * as vue from "vue";
 import type { ContentAdapter } from "@/domains/console/adapters/contentAdapter";
 import { useContentSession } from "@/domains/console/composables/useContentSession";
 import type { ContentDraft, ContentVersion } from "@/types/Content";
+import type { Media } from "@/types/Media";
 
 interface Row {
   id: string;
   is_published: boolean;
   updated_at: string;
   title: string;
+  media_id?: string | null;
+}
+
+interface Values {
+  title: string;
+  media_id: string | null;
 }
 
 // An in-memory database with the rules of the real one
@@ -79,7 +86,7 @@ vi.mock("@/domains/console/services/draft.service", () => ({
   },
 }));
 
-const adapter: ContentAdapter<Row, { title: string }, { title: string }> = {
+const adapter: ContentAdapter<Row, Values, Values> = {
   type: "blog_post",
   load: async (id) => ({ row: { ...store.rows.get(id) } as Row, media: [] }),
   create: async () => {
@@ -91,13 +98,16 @@ const adapter: ContentAdapter<Row, { title: string }, { title: string }> = {
     });
     return "new";
   },
-  toForm: (data) => ({ title: data?.title ?? "" }),
-  toData: (form) => ({ title: form.title.trim() }),
+  toForm: (data) => ({
+    title: data?.title ?? "",
+    media_id: data?.media_id ?? null,
+  }),
+  toData: (form) => ({ ...form, title: form.title.trim() }),
   getStatus: (row) => (row.is_published ? "live" : "draft"),
   check: (data) => [
     { label: "Title", ok: !!data.title, required: true, field: "title" },
   ],
-  changeLabels: { title: { label: "Title" } },
+  changeLabels: { title: { label: "Title" }, media_id: { label: "Cover" } },
   keepOnRestore: [],
 };
 
@@ -263,6 +273,25 @@ describe("useContentSession", () => {
     await vi.advanceTimersByTimeAsync(5_000);
     expect(session.saveState.value).toBe("idle");
     expect(session.isDirty.value).toBe(false);
+  });
+
+  it("forgets files that go with the draft, so undo can't bring them back", async () => {
+    const { session } = await open("1");
+    const upload = (id: string) => {
+      session.addUpload({ id } as Media);
+      session.form.value.media_id = id;
+    };
+    upload("a");
+    upload("b");
+    await session.flush();
+    expect(Object.keys(session.media.value)).toEqual(["a", "b"]);
+    await session.publish();
+    expect(Object.keys(session.media.value)).toEqual(["b"]);
+
+    upload("c");
+    await session.flush();
+    await session.discard();
+    expect(Object.keys(session.media.value)).toEqual(["b"]);
   });
 
   it("discards to the published text, and restores into the draft", async () => {

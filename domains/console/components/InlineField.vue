@@ -25,16 +25,12 @@ const emit = defineEmits<{
 
 defineOptions({ inheritAttrs: false });
 
-const caption = computed(() =>
-  [
-    props.counter
-      ? `${props.label}, ${text.value.length} of ${props.counter} characters.`
-      : `${props.label}.`,
-    props.hint,
-  ]
-    .filter(Boolean)
-    .join(" "),
-);
+const caption = computed(() => {
+  const label = props.counter
+    ? `${props.label}, ${text.value.length} of ${props.counter} characters`
+    : props.label;
+  return props.hint ? `${label}. ${props.hint}` : label;
+});
 
 function onInput(event: Event) {
   const { value } = event.target as HTMLTextAreaElement;

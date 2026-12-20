@@ -490,10 +490,13 @@ function updateKeyboard() {
 onMounted(() => {
   window.visualViewport?.addEventListener("resize", updateKeyboard);
   window.visualViewport?.addEventListener("scroll", updateKeyboard);
+  // Turning the phone changes both heights, one after the other
+  window.addEventListener("resize", updateKeyboard);
 });
 onBeforeUnmount(() => {
   window.visualViewport?.removeEventListener("resize", updateKeyboard);
   window.visualViewport?.removeEventListener("scroll", updateKeyboard);
+  window.removeEventListener("resize", updateKeyboard);
 });
 
 /** The selected text with some context around it (for "Rewrite selection") */
@@ -526,7 +529,12 @@ const replaceRange = (from: number, to: number, html: string) => {
 defineExpose({
   getSelection,
   replaceRange,
-  focus: () => editor.value?.commands.focus("start"),
+  focus: () => {
+    editor.value?.commands.focus("start");
+    // The command waits for the next frame; keys typed until then would still
+    // go to the field before
+    editor.value?.view.focus();
+  },
   undo: () => run((chain) => chain.undo()),
   redo: () => run((chain) => chain.redo()),
   canUndo: computed(() => editor.value?.can().undo() ?? false),
