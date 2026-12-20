@@ -32,7 +32,7 @@ A custom enum type `user_role` defines two roles:
 1. **superadmin**  
 2. **whitelisted_user**  
 
-These roles drive the logic behind row-level security policies, granting `superadmin` broad privileges while restricting `whitelisted_user` to certain elevated privileges.
+`superadmin` has broad privileges in the row-level security policies. `whitelisted_user` is the role every new account gets and grants nothing by itself: being whitelisted means having a confirmed email in the `whitelist` table, which `is_whitelisted_user()` checks.
 
 ---
 
@@ -192,12 +192,12 @@ These roles drive the logic behind row-level security policies, granting `supera
 
 **Usage**:
 
-- During signup, if a user’s email appears in the whitelist, they may receive an elevated role.
+- Accounts whose confirmed email is in this table can read the `whitelisted` options and the playground features, from the moment it is added until it is removed.
 
 **RLS & View**:
 
 - **Superadmin**: Full manage/view.
-- `whitelist_with_profiles` (VIEW): Joins `whitelist` with `profiles` for an overview of who added whom.
+- `whitelist_with_profiles` (VIEW): Joins `whitelist` with `profiles` for an overview of who added whom. It runs with the reader's rights (`security_invoker`), so only superadmins get rows.
 
 ### 3.7 `options`
 
