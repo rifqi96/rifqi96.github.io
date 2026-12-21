@@ -8,11 +8,14 @@ export interface Command {
   /** "Post, draft" */
   detail?: string;
   icon: string;
-  group: "Create" | "Content" | "Go to";
+  /** Actions only come up in a search */
+  group: "Create" | "Content" | "Go to" | "Actions";
   keywords: string;
   to?: RouteLocationRaw;
   /** Address outside the console, in a new tab */
   href?: string;
+  /** Done in place, without leaving the page */
+  run?: () => void;
 }
 
 const MAX_RESULTS = 12;
@@ -29,14 +32,16 @@ function rank(command: Command, query: string) {
 /**
  * The commands to show. Without a search: what to create, the last edited
  * items (commands come in that order) and the pages. With one: the matches,
- * best first.
+ * actions included, best first.
  */
 export function searchCommands(commands: Command[], search: string) {
   const query = search.trim().toLowerCase();
   if (!query) {
     const recent = commands.filter(({ group }) => group === "Content");
     return commands.filter(
-      (command) => command.group !== "Content" || recent.indexOf(command) < 5,
+      (command) =>
+        command.group !== "Actions" &&
+        (command.group !== "Content" || recent.indexOf(command) < 5),
     );
   }
   return commands

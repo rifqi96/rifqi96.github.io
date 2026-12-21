@@ -215,7 +215,7 @@ const {
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;
-  color: #0b7a72;
+  color: var(--rr-accent, #0b7a72);
 }
 
 .search-label {
@@ -239,7 +239,7 @@ const {
 .search-title {
   margin: 2px 0;
   font-size: 1.0625rem;
-  color: #1a0dab;
+  color: var(--rr-search-link);
 }
 
 .search-description {

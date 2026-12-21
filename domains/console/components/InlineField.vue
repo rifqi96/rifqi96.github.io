@@ -161,13 +161,13 @@ function onEnter(event: KeyboardEvent) {
 .is-lead {
   font-size: 1.25rem;
   line-height: 1.5;
-  color: #50565c;
+  color: var(--rr-muted, #50565c);
 }
 
 .is-meta {
   font-size: 1rem;
   line-height: 1.5;
-  color: #0b7a72;
+  color: var(--rr-accent, #0b7a72);
 }
 
 /* The text stays exactly where it is without the field */

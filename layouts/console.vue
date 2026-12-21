@@ -3,6 +3,10 @@ import { useDisplay } from "vuetify";
 import { isNavigationFailure, NavigationFailureType } from "vue-router";
 import { useAuth } from "@/domains/auth/composables/useAuth";
 import CommandPalette from "@/domains/console/components/CommandPalette.vue";
+import {
+  useConsoleTheme,
+  type ConsoleThemeMode,
+} from "@/domains/console/composables/useConsoleTheme";
 import { mediaService } from "@/domains/console/services/media.service";
 import type { Command } from "@/domains/console/utils/commands";
 
@@ -29,7 +33,25 @@ const navItems = [
   { title: "Settings", icon: "mdi-cog", to: "/settings" },
 ];
 
+const { mode: themeMode, isDark, themeName } = useConsoleTheme();
+const themeOptions: { mode: ConsoleThemeMode; label: string; icon: string }[] =
+  [
+    { mode: "system", label: "Same as the device", icon: "mdi-monitor" },
+    { mode: "light", label: "Light", icon: "mdi-weather-sunny" },
+    { mode: "dark", label: "Dark", icon: "mdi-weather-night" },
+  ];
+
 const paletteOpen = ref(false);
+const themeCommand = computed(
+  (): Command => ({
+    id: "action-theme",
+    title: isDark.value ? "Use the light theme" : "Use the dark theme",
+    icon: isDark.value ? "mdi-weather-sunny" : "mdi-weather-night",
+    group: "Actions",
+    keywords: "theme dark light mode appearance night day",
+    run: () => (themeMode.value = isDark.value ? "light" : "dark"),
+  }),
+);
 const pageCommands: Command[] = [
   ...navItems.map(
     ({ title, icon, to }): Command => ({
@@ -90,8 +112,8 @@ watch(
 <template>
   <!-- The server doesn't know who is signed in: nothing to render there -->
   <ClientOnly>
-    <!-- The site's light theme: what is written looks the same here -->
-    <v-app v-if="isAuthenticated && isSuperAdmin" theme="siteLight">
+    <!-- The site's own themes: what is written looks the same here -->
+    <v-app v-if="isAuthenticated && isSuperAdmin" :theme="themeName">
       <v-navigation-drawer
         v-model="drawer"
         width="232"
@@ -134,6 +156,19 @@ watch(
               <v-icon icon="mdi-logout" size="20" aria-hidden="true" />
               Log out
             </button>
+            <div class="nav-theme" role="group" aria-label="Theme">
+              <button
+                v-for="option in themeOptions"
+                :key="option.mode"
+                type="button"
+                :aria-label="option.label"
+                :title="option.label"
+                :aria-pressed="themeMode === option.mode"
+                @click="themeMode = option.mode"
+              >
+                <v-icon :icon="option.icon" size="20" aria-hidden="true" />
+              </button>
+            </div>
             <p class="nav-user" :title="user?.email">
               {{ user?.full_name || user?.email }}
             </p>
@@ -160,7 +195,10 @@ watch(
         </v-container>
       </v-main>
 
-      <CommandPalette v-model="paletteOpen" :pages="pageCommands" />
+      <CommandPalette
+        v-model="paletteOpen"
+        :pages="[...pageCommands, themeCommand]"
+      />
     </v-app>
   </ClientOnly>
 </template>
@@ -219,6 +257,35 @@ watch(
 .nav-item.is-active {
   background: var(--rr-surface);
   font-weight: 600;
+}
+
+.nav-theme {
+  display: flex;
+  gap: 4px;
+  margin: 8px 12px 0;
+  padding: 3px;
+  border: 1px solid var(--rr-rule-strong);
+  border-radius: 6px;
+}
+
+.nav-theme button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  border-radius: 4px;
+  color: var(--rr-muted);
+}
+
+.nav-theme button:hover {
+  color: var(--rr-text);
+}
+
+.nav-theme button[aria-pressed="true"] {
+  background: var(--rr-surface);
+  color: var(--rr-text);
+  box-shadow: 0 0 0 1px var(--rr-rule);
 }
 
 .nav-user {

@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import { useTheme } from "vuetify";
+
 /**
  * The draft as visitors would see it, in the site's own themes. It's rendered
  * here from what is typed: nobody else can open it.
  */
 const open = defineModel<boolean>({ required: true });
 
-const isDark = ref(true);
+// Starts in the console's theme; switching here changes only the preview
+const theme = useTheme();
+const isDark = ref(theme.current.value.dark);
+watch(open, (isOpen) => {
+  if (isOpen) isDark.value = theme.current.value.dark;
+});
 
 /** Links of the site would leave the editor */
 function onClick(event: MouseEvent) {

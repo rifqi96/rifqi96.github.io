@@ -67,8 +67,10 @@ function apply() {
   outline: none;
 }
 
+/* In the dark text menu and in light or dark menus alike */
 .link-input::placeholder {
-  color: #b6bbc0;
+  color: currentColor;
+  opacity: 0.55;
 }
 
 .link-error {

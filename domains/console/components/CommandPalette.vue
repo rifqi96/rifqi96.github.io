@@ -93,7 +93,8 @@ function step(delta: number) {
 function run(command?: Command) {
   if (!command) return;
   open.value = false;
-  if (command.href) window.open(command.href, "_blank", "noopener");
+  if (command.run) command.run();
+  else if (command.href) window.open(command.href, "_blank", "noopener");
   else if (command.to) router.push(command.to);
 }
 

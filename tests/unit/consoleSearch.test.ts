@@ -24,6 +24,7 @@ describe("searchCommands", () => {
     ),
     command("The media post", "Content", "vue"),
     command("Media", "Go to", "images"),
+    command("Use the dark theme", "Actions", "theme mode"),
   ];
   const titles = (query: string) =>
     searchCommands(commands, query).map(({ title }) => title);
@@ -43,6 +44,11 @@ describe("searchCommands", () => {
   it("also looks at keywords, and can find nothing", () => {
     expect(titles("images")).toEqual(["Media"]);
     expect(titles("nothing like it")).toEqual([]);
+  });
+
+  it("shows actions only in a search", () => {
+    expect(titles("")).not.toContain("Use the dark theme");
+    expect(titles("theme")).toEqual(["Use the dark theme"]);
   });
 });
 

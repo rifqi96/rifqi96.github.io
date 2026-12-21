@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useTheme } from "vuetify";
 import type { ContentStatus } from "@/types/Content";
 
 /** What visitors see of an item, and whether it has unpublished changes */
@@ -7,13 +8,23 @@ const props = defineProps<{
   hasChanges?: boolean;
 }>();
 
-// Darker than the theme's status colours, which are too pale for small text
-const STATUSES: Record<ContentStatus, { label: string; color: string }> = {
-  draft: { label: "Draft", color: "#8A4B08" },
-  scheduled: { label: "Scheduled", color: "#1D4ED8" },
-  coming_soon: { label: "Coming soon", color: "#1D4ED8" },
-  live: { label: "Live", color: "#00664E" },
+// On light: darker than the theme's status colours, too pale for small text.
+// On dark: the dark theme's own, which are light enough.
+const STATUSES: Record<
+  ContentStatus,
+  { label: string; light: string; dark: string }
+> = {
+  draft: { label: "Draft", light: "#8A4B08", dark: "#F6AD55" },
+  scheduled: { label: "Scheduled", light: "#1D4ED8", dark: "#63B3ED" },
+  coming_soon: { label: "Coming soon", light: "#1D4ED8", dark: "#63B3ED" },
+  live: { label: "Live", light: "#00664E", dark: "#4FD1C5" },
 };
+
+const theme = useTheme();
+const color = computed(() => {
+  const status = STATUSES[props.status];
+  return theme.current.value.dark ? status.dark : status.light;
+});
 
 // A draft is all unpublished changes: no need to say it twice
 const label = computed(() => {
@@ -25,5 +36,5 @@ const label = computed(() => {
 </script>
 
 <template>
-  <v-chip :color="STATUSES[status].color" size="small">{{ label }}</v-chip>
+  <v-chip :color="color" size="small">{{ label }}</v-chip>
 </template>

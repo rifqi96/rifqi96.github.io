@@ -2,7 +2,7 @@
  * Design tokens for the public site (rifqi.dev).
  *
  * Scoped to the two Vuetify themes of the public layout (`siteDark`,
- * `siteLight`; the console uses the light one) so the auth pages keep their
+ * `siteLight`; the console uses them too) so the auth pages keep their
  * own look. Vuetify adds `.v-theme--<name>` to the element that provides the
  * theme (here `<v-app>`), so every component inside it can use these.
  */
@@ -30,6 +30,8 @@
   --rr-data-5: #63b3ed;
 
   --rr-logo-filter: brightness(0) invert(1);
+  /* Search engines' own link colour, for the search result preview */
+  --rr-search-link: #8ab4f8;
   color-scheme: dark;
 }
 
@@ -55,6 +57,7 @@
   --rr-data-5: #2b6cb0;
 
   --rr-logo-filter: none;
+  --rr-search-link: #1a0dab;
   color-scheme: light;
 }
 
